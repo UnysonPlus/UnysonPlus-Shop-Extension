@@ -1,0 +1,81 @@
+/* Shop admin: the product editor and the Stock, Enquiries, Import / Export and Settings screens. */
+.fw-shop-panel { max-width: 900px; margin: 16px 0; padding: 16px 20px; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; }
+.fw-shop-panel h2 { margin: 0 0 8px; font-size: 15px; }
+.fw-shop-table td, .fw-shop-table th { vertical-align: top; }
+.fw-shop-num { text-align: right !important; white-space: nowrap; }
+.fw-shop-empty { padding: 32px 12px !important; text-align: center; color: #646970; }
+.fw-shop-search { display: flex; gap: 8px; justify-content: flex-end; margin: 0 0 8px; clear: both; }
+.fw-shop-actions { white-space: nowrap; }
+.fw-shop-actions .button, .fw-shop-actions .button-link { margin: 0 4px 4px 0; }
+.fw-shop-stock-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
+.fw-shop-upper { text-transform: uppercase; }
+.fw-shop-slug { width: 160px; }
+
+.fw-shop-tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.7; background: #f0f0f1; color: #50575e; white-space: nowrap; vertical-align: middle; }
+.fw-shop-tag--in, .fw-shop-tag--enq-answered { background: #dff5e7; color: #0a5c2b; }
+.fw-shop-tag--low, .fw-shop-tag--backorder, .fw-shop-tag--enq-new { background: #fcf3d7; color: #6b4e00; }
+.fw-shop-tag--out { background: #fbe1e1; color: #8a1f1f; }
+.fw-shop-tag--sale { background: #e5e9fb; color: #2a3a8c; }
+.fw-shop-admin h2 .fw-shop-tag { margin-left: 8px; }
+
+.column-fw_shop_image { width: 52px; }
+.column-fw_shop_image img, .fw-shop-noimg { display: block; width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: #f0f0f1; }
+.column-fw_shop_price, .column-fw_shop_stock { width: 12%; }
+
+/* The product editor */
+.fw-shop-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: -6px -12px 0; padding: 0 12px; border-bottom: 1px solid #dcdcde; }
+.fw-shop-tabs [role="tab"] { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 13px; font-weight: 600; color: #50575e; cursor: pointer; }
+.fw-shop-tabs [role="tab"][aria-selected="true"] { border-bottom-color: #2271b1; color: #1d2327; }
+.fw-shop-tabs [role="tab"]:focus-visible { outline: 2px solid #2271b1; outline-offset: -2px; }
+.fw-shop-tabpanel { padding: 12px 0 4px; }
+.fw-shop-tabpanel h3 { margin: 16px 0 6px; font-size: 14px; }
+.fw-shop-tabpanel .form-table th { width: 170px; }
+
+.fw-shop-option-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; padding: 10px 12px; background: #f6f7f7; border-radius: 4px; }
+.fw-shop-opt-name { width: 180px; }
+.fw-shop-opt-values { flex: 1 1 260px; min-width: 200px; }
+.fw-shop-opt-colors { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.fw-shop-opt-colors:empty { display: none; }
+.fw-shop-opt-colors label { display: inline-flex; align-items: center; gap: 6px; }
+.fw-shop-opt-colors input[type="color"] { box-sizing: border-box; width: 40px !important; min-width: 40px; height: 30px !important; min-height: 0; padding: 2px !important; border: 1px solid #8c8f94; border-radius: 4px; background: #fff; cursor: pointer; }
+
+.fw-shop-variants-wrap { overflow-x: auto; }
+.fw-shop-variants th, .fw-shop-variants td { padding: 8px 10px; vertical-align: middle; }
+.fw-shop-variants tbody th { font-weight: 600; white-space: nowrap; }
+.fw-shop-variants input[type="text"] { max-width: 100%; }
+.fw-shop-vimg { white-space: nowrap; }
+.fw-shop-vimg img { width: 36px; height: 36px; margin-right: 8px; border-radius: 3px; object-fit: cover; vertical-align: middle; }
+.fw-shop-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.fw-shop-gallery-editor { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; padding: 0; list-style: none; }
+.fw-shop-gallery-editor li { width: 96px; margin: 0; text-align: center; cursor: move; }
+.fw-shop-gallery-editor img { display: block; width: 96px; height: 96px; border-radius: 4px; object-fit: cover; background: #f0f0f1; }
+.fw-shop-files-editor { margin: 10px 0; padding: 0; list-style: none; }
+.fw-shop-files-editor li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+.fw-shop-upload-status { margin-left: 8px; color: #646970; }
+
+@media (max-width: 782px) {
+	.fw-shop-table { display: block; overflow-x: auto; }
+	.fw-shop-tabpanel .form-table th { width: auto; }
+}
+
+/* Orders and Delivery */
+.fw-shop-tag--order-paid, .fw-shop-tag--order-completed { background: #dff5e7; color: #0a5c2b; }
+.fw-shop-tag--order-on_hold, .fw-shop-tag--order-pending { background: #fcf3d7; color: #6b4e00; }
+.fw-shop-tag--order-packed, .fw-shop-tag--order-shipped { background: #e5e9fb; color: #2a3a8c; }
+.fw-shop-tag--order-cancelled, .fw-shop-tag--order-refunded { background: #fbe1e1; color: #8a1f1f; }
+.fw-shop-admin h1 .fw-shop-tag { margin-left: 8px; font-size: 13px; }
+.fw-shop-order-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; max-width: 1200px; align-items: start; }
+.fw-shop-order-grid .fw-shop-panel { max-width: none; margin: 0 0 16px; }
+.fw-shop-order-sums th, .fw-shop-order-sums td { border: 0 !important; padding-top: 4px !important; padding-bottom: 4px !important; font-weight: 400; background: transparent !important; }
+.fw-shop-timeline { margin: 0 0 12px; padding: 0 0 0 16px; border-left: 2px solid #dcdcde; list-style: none; }
+.fw-shop-timeline li { position: relative; margin: 0 0 12px; }
+.fw-shop-timeline li::before { content: ""; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #8c8f94; box-sizing: border-box; }
+.fw-shop-note-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.fw-shop-checklist { margin: 8px 0 12px; padding-left: 18px; list-style: disc; }
+.fw-shop-mode form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fw-shop-zone__top { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.fw-shop-zone__top p { margin: 0 0 12px; }
+.fw-shop-methods input.regular-text { width: 100%; max-width: 320px; }
+.fw-shop-methods td { vertical-align: middle; }
+@media (max-width: 960px) { .fw-shop-order-grid { grid-template-columns: minmax(0, 1fr); } }

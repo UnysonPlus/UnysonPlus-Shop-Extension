@@ -1,0 +1,302 @@
+/* Shop: the product page's options, pictures and enquiry form. No prices are worked out here:
+   each variant arrives with its finished price text and stock line. */
+( function () {
+	'use strict';
+
+	function initProduct( root ) {
+		if ( root.fwShopReady ) { return; }
+		root.fwShopReady = true;
+		var data;
+		try { data = JSON.parse( root.getAttribute( 'data-fw-shop-product' ) || '{}' ); } catch ( e ) { data = {}; }
+		var variants = data.variants || [];
+		var main     = root.querySelector( '.fw-shop-gallery__main' );
+		var mainImg  = main ? main.querySelector( 'img' ) : null;
+		var thumbs   = root.querySelectorAll( '.fw-shop-gallery__thumbs button' );
+
+		function show( btn ) {
+			if ( ! mainImg || ! btn ) { return; }
+			mainImg.src = btn.getAttribute( 'data-large' );
+			mainImg.alt = btn.getAttribute( 'data-alt' ) || '';
+			mainImg.removeAttribute( 'width' );
+			mainImg.removeAttribute( 'height' );
+			main.href = btn.getAttribute( 'data-full' );
+			thumbs.forEach( function ( b ) { b === btn ? b.setAttribute( 'aria-current', 'true' ) : b.removeAttribute( 'aria-current' ); } );
+		}
+		thumbs.forEach( function ( b ) { b.addEventListener( 'click', function () { show( b ); } ); } );
+
+		var inputs = root.querySelectorAll( '[data-fw-shop-option]' );
+		if ( ! inputs.length ) { return; }
+
+		function picked() {
+			var out = {};
+			inputs.forEach( function ( el ) {
+				if ( el.tagName === 'SELECT' || el.checked ) { out[ el.getAttribute( 'data-fw-shop-option' ) ] = el.value; }
+			} );
+			return out;
+		}
+		function match( attrs ) {
+			for ( var i = 0; i < variants.length; i++ ) {
+				var v = variants[ i ], ok = true;
+				for ( var k in v.attrs ) { if ( String( v.attrs[ k ] ) !== String( attrs[ k ] ) ) { ok = false; break; } }
+				if ( ok && Object.keys( v.attrs ).length === Object.keys( attrs ).length ) { return v; }
+			}
+			return null;
+		}
+		// A value is unavailable when no variant has it together with the other choices.
+		function mark( attrs ) {
+			inputs.forEach( function ( el ) {
+				if ( el.tagName === 'SELECT' ) { return; }
+				var name = el.getAttribute( 'data-fw-shop-option' ), probe = {};
+				for ( var k in attrs ) { probe[ k ] = attrs[ k ]; }
+				probe[ name ] = el.value;
+				var v = match( probe );
+				( ! v || v.status === 'out' ) ? el.setAttribute( 'data-unavailable', '' ) : el.removeAttribute( 'data-unavailable' );
+			} );
+		}
+		function update() {
+			var attrs = picked(), v = match( attrs );
+			var price = root.querySelector( '[data-fw-shop-price]' ), stock = root.querySelector( '[data-fw-shop-stock]' );
+			var sku = root.querySelector( '[data-fw-shop-sku]' ), chosen = root.querySelector( '[data-fw-shop-chosen]' );
+			var field = root.querySelector( 'input[name="variant"]' );
+			mark( attrs );
+			var buy = root.querySelector( '[data-fw-shop-buy] button[type="submit"]' );
+			if ( buy ) {
+				buy.disabled    = ! v || v.status === 'out';
+				buy.textContent = v && v.status === 'out' ? buy.getAttribute( 'data-out' ) : buy.getAttribute( 'data-label' );
+			}
+			if ( ! v ) {
+				if ( stock ) { stock.textContent = ''; stock.className = 'fw-shop-summary__stock'; }
+				if ( field ) { field.value = '0'; }
+				return;
+			}
+			if ( price ) { price.innerHTML = v.price; }
+			if ( stock ) { stock.textContent = v.stock; stock.className = 'fw-shop-summary__stock fw-shop-stock--' + v.status; }
+			if ( sku ) { sku.textContent = v.sku; sku.parentNode.hidden = ! v.sku; }
+			if ( field ) { field.value = v.id; }
+			if ( chosen ) { chosen.textContent = Object.keys( v.attrs ).map( function ( k ) { return v.attrs[ k ]; } ).join( ' / ' ); }
+			if ( v.image ) {
+				thumbs.forEach( function ( b ) { if ( String( b.getAttribute( 'data-id' ) ) === String( v.image ) ) { show( b ); } } );
+			}
+		}
+		inputs.forEach( function ( el ) { el.addEventListener( 'change', update ); } );
+		mark( picked() );
+	}
+
+	function initEnquiry( form ) {
+		if ( form.fwShopReady ) { return; }
+		form.fwShopReady = true;
+		var dialog = form.closest( 'dialog' ), result = form.querySelector( '.fw-shop-enquiry__result' );
+		function say( text, ok ) {
+			result.textContent = text;
+			result.className = 'fw-shop-enquiry__result ' + ( ok ? 'is-ok' : 'is-error' );
+			result.focus();
+		}
+		form.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			var cfg = window.fwShop || {}, body = {}, btn = form.querySelector( 'button[type="submit"]' );
+			if ( ! form.checkValidity() ) { form.reportValidity(); return; }
+			new FormData( form ).forEach( function ( v, k ) { body[ k ] = v; } );
+			btn.disabled = true;
+			var label = btn.textContent;
+			btn.textContent = cfg.sending || label;
+			fetch( cfg.enquiry, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( body ), credentials: 'same-origin' } )
+				.then( function ( r ) { return r.json().catch( function () { return {}; } ); } )
+				.then( function ( j ) {
+					btn.disabled = false;
+					btn.textContent = label;
+					if ( j && j.ok ) { form.classList.add( 'is-sent' ); say( j.message, true ); }
+					else { say( ( j && j.message ) || cfg.failed, false ); }
+				} )
+				.catch( function () { btn.disabled = false; btn.textContent = label; say( cfg.failed, false ); } );
+		} );
+		if ( dialog ) {
+			form.querySelectorAll( '[data-fw-shop-close]' ).forEach( function ( b ) { b.addEventListener( 'click', function () { dialog.close(); } ); } );
+			// A click on the backdrop closes it.
+			dialog.addEventListener( 'click', function ( e ) { if ( e.target === dialog ) { dialog.close(); } } );
+		}
+	}
+
+	/* ---------------------------------------------------------------- Cart and checkout */
+
+	var noncePromise;
+	// Pages may be cached, so the key for the API is asked for when it is first needed.
+	function nonce() {
+		var cfg = window.fwShop || {};
+		if ( ! noncePromise ) {
+			noncePromise = fetch( cfg.ajax + '?action=fw_shop_nonce', { credentials: 'same-origin' } )
+				.then( function ( r ) { return r.json(); } )
+				.then( function ( j ) { return ( j && j.nonce ) || ''; } )
+				.catch( function () { return ''; } );
+		}
+		return noncePromise;
+	}
+	function api( path, body ) {
+		var cfg = window.fwShop || {};
+		return nonce().then( function ( n ) {
+			var headers = { 'Content-Type': 'application/json' };
+			if ( n ) { headers[ 'X-WP-Nonce' ] = n; }
+			return fetch( cfg.api + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify( body ) : undefined, credentials: 'same-origin' } );
+		} ).then( function ( r ) { return r.json().catch( function () { return {}; } ); } );
+	}
+	function setCount( n ) {
+		if ( typeof n === 'undefined' ) { return; }
+		document.querySelectorAll( '[data-fw-shop-count]' ).forEach( function ( el ) { el.textContent = n; } );
+	}
+	// A form as an object; "address[city]" becomes { address: { city } }.
+	function values( form ) {
+		var out = {};
+		new FormData( form ).forEach( function ( v, k ) {
+			var m = /^(\w+)\[(\w+)\]$/.exec( k );
+			if ( m ) { out[ m[ 1 ] ] = out[ m[ 1 ] ] || {}; out[ m[ 1 ] ][ m[ 2 ] ] = v; }
+			else { out[ k ] = v; }
+		} );
+		return out;
+	}
+
+	function initBuy( form ) {
+		if ( form.fwShopReady ) { return; }
+		form.fwShopReady = true;
+		var result = form.querySelector( '.fw-shop-buy__result' ), btn = form.querySelector( 'button[type="submit"]' );
+		form.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			var cfg = window.fwShop || {}, v = values( form );
+			btn.disabled = true;
+			api( 'cart/add', { variant: parseInt( v.variant, 10 ) || 0, qty: parseInt( v.qty, 10 ) || 1 } ).then( function ( j ) {
+				btn.disabled = false;
+				setCount( j.count );
+				result.className = 'fw-shop-buy__result ' + ( j.ok ? 'is-ok' : 'is-error' );
+				result.textContent = ( j.message || cfg.failedCart ) + ' ';
+				if ( j.ok && j.cart_url ) {
+					var a = document.createElement( 'a' );
+					a.href = j.cart_url;
+					a.textContent = j.cart_label;
+					result.appendChild( a );
+				}
+			} ).catch( function () { btn.disabled = false; result.className = 'fw-shop-buy__result is-error'; result.textContent = cfg.failedCart; } );
+		} );
+	}
+
+	function initCart( box ) {
+		if ( box.fwShopReady ) { return; }
+		box.fwShopReady = true;
+		function send( path, body, focus ) {
+			box.setAttribute( 'aria-busy', 'true' );
+			api( path, body ).then( function ( j ) {
+				box.removeAttribute( 'aria-busy' );
+				if ( typeof j.html === 'string' ) { box.innerHTML = j.html; }
+				setCount( j.count );
+				var el = focus && box.querySelector( focus );
+				if ( el ) { el.focus(); }
+			} ).catch( function () { box.removeAttribute( 'aria-busy' ); } );
+		}
+		box.addEventListener( 'change', function ( e ) {
+			var id = e.target.getAttribute && e.target.getAttribute( 'data-fw-shop-qty' );
+			if ( id ) { send( 'cart/set', { variant: parseInt( id, 10 ), qty: Math.max( 0, parseInt( e.target.value, 10 ) || 0 ) }, '[data-fw-shop-qty="' + id + '"]' ); }
+		} );
+		box.addEventListener( 'click', function ( e ) {
+			var b = e.target.closest ? e.target.closest( '[data-fw-shop-remove]' ) : null;
+			if ( b ) { send( 'cart/set', { variant: parseInt( b.getAttribute( 'data-fw-shop-remove' ), 10 ), qty: 0 } ); }
+		} );
+		box.addEventListener( 'submit', function ( e ) {
+			if ( ! e.target.hasAttribute( 'data-fw-shop-coupon' ) ) { return; }
+			e.preventDefault();
+			var input = e.target.querySelector( 'input[type="text"]' );
+			send( 'cart/coupon', { code: input ? input.value : '' }, '#fw-shop-code' );
+		} );
+	}
+
+	function initCheckout( form ) {
+		if ( form.fwShopReady ) { return; }
+		form.fwShopReady = true;
+		var cfg = window.fwShop || {};
+		var choices = form.querySelector( '[data-fw-shop-choices]' ), summary = form.querySelector( '[data-fw-shop-summary]' );
+		var result = form.querySelector( '.fw-shop-checkout__result' ), btn = form.querySelector( '.fw-shop-checkout__pay' );
+		var asked = 0;
+
+		function requote() {
+			var v = values( form ), mine = ++asked;
+			form.setAttribute( 'aria-busy', 'true' );
+			api( 'checkout/quote', { address: v.address || {}, shipping_method: v.shipping_method || '', payment: v.payment || '', email: v.email || '' } ).then( function ( j ) {
+				if ( mine !== asked ) { return; } // a newer answer is on its way
+				form.removeAttribute( 'aria-busy' );
+				if ( j.reload ) { window.location.reload(); return; }
+				if ( typeof j.choices === 'string' ) { choices.innerHTML = j.choices; }
+				if ( typeof j.summary === 'string' ) { summary.innerHTML = j.summary; }
+				setCount( j.count );
+			} ).catch( function () { form.removeAttribute( 'aria-busy' ); } );
+		}
+		form.addEventListener( 'change', function ( e ) {
+			if ( e.target.hasAttribute && e.target.hasAttribute( 'data-fw-shop-requote' ) ) { requote(); }
+		} );
+		// A browser may fill the country in by itself: price for what is really chosen.
+		var country = form.querySelector( '[name="address[country]"]' );
+		if ( country && country.value ) { requote(); }
+
+		function say( text ) {
+			result.textContent = text;
+			result.classList.toggle( 'is-error', !! text );
+			if ( text ) { result.focus(); }
+		}
+		form.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			if ( ! form.checkValidity() ) { form.reportValidity(); return; }
+			say( '' );
+			btn.disabled    = true;
+			btn.textContent = cfg.placing || btn.textContent;
+			api( 'checkout', values( form ) ).then( function ( j ) {
+				if ( j && j.ok && j.redirect ) { window.location.href = j.redirect; return; }
+				btn.disabled    = false;
+				btn.textContent = btn.getAttribute( 'data-label' );
+				say( ( j && j.message ) || cfg.failedOrder );
+				var field = j && j.field && form.querySelector( '[name="' + j.field + '"], [name="address[' + j.field + ']"]' );
+				if ( field ) {
+					field.setAttribute( 'aria-invalid', 'true' );
+					field.focus();
+					field.addEventListener( 'input', function () { field.removeAttribute( 'aria-invalid' ); }, { once: true } );
+				}
+				if ( j && ( j.field === 'cart' || j.field === 'stock' || j.field === 'shipping' || j.field === 'coupon' ) ) { requote(); }
+			} ).catch( function () {
+				btn.disabled    = false;
+				btn.textContent = btn.getAttribute( 'data-label' );
+				say( cfg.failedOrder );
+			} );
+		} );
+	}
+
+	// A cached page may show an old number in "Cart (n)": ask once.
+	function refreshCount() {
+		var cfg = window.fwShop || {};
+		if ( ! cfg.api || ! document.querySelector( '[data-fw-shop-count]' ) || document.querySelector( '[data-fw-shop-cart]' ) ) { return; }
+		if ( document.cookie.indexOf( 'fw_shop_cart=' ) === -1 && ! cfg.user ) { return; }
+		api( 'cart' ).then( function ( j ) { setCount( j.count ); } ).catch( function () {} );
+	}
+
+	function init( scope ) {
+		var root = scope && scope.querySelectorAll ? scope : document;
+		root.querySelectorAll( '[data-fw-shop-buy]' ).forEach( initBuy );
+		root.querySelectorAll( '[data-fw-shop-cart]' ).forEach( initCart );
+		root.querySelectorAll( '[data-fw-shop-checkout]' ).forEach( initCheckout );
+		root.querySelectorAll( '[data-fw-shop-product]' ).forEach( initProduct );
+		root.querySelectorAll( '[data-fw-shop-enquiry]' ).forEach( initEnquiry );
+		root.querySelectorAll( '[data-fw-shop-open]' ).forEach( function ( b ) {
+			if ( b.fwShopReady ) { return; }
+			b.fwShopReady = true;
+			b.addEventListener( 'click', function () {
+				var d = document.getElementById( b.getAttribute( 'data-fw-shop-open' ) );
+				if ( ! d ) { return; }
+				d.showModal ? d.showModal() : d.setAttribute( 'open', '' );
+				var first = d.querySelector( 'input:not([type="hidden"]):not([name="website"])' );
+				if ( first ) { first.focus(); }
+			} );
+		} );
+	}
+
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', function () { init(); refreshCount(); } );
+	} else {
+		init();
+		refreshCount();
+	}
+	window.fwShortcodeInit = window.fwShortcodeInit || [];
+	window.fwShortcodeInit.push( init );
+}() );
