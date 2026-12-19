@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" width="42" height="28" shape-rendering="crispEdges">
-  <rect x="2" y="4" width="17" height="20" fill="#f8fdff" stroke="#9b9b9b" stroke-width="2"/>
-  <rect x="22" y="4" width="17" height="20" fill="#f8fdff" stroke="#9b9b9b" stroke-width="2"/>
-  <rect x="42" y="4" width="16" height="20" fill="#f8fdff" stroke="#9b9b9b" stroke-width="2"/>
-  <rect x="2" y="28" width="11" height="3" fill="#9b9b9b"/>
-  <rect x="22" y="28" width="11" height="3" fill="#9b9b9b"/>
-  <rect x="42" y="28" width="11" height="3" fill="#9b9b9b"/>
-  <rect x="2" y="33" width="7" height="3" fill="#c9c9c9"/>
-  <rect x="22" y="33" width="7" height="3" fill="#c9c9c9"/>
-  <rect x="42" y="33" width="7" height="3" fill="#c9c9c9"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#b3b3b3" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 4h4v4h-4zM6 4h4v4h-4zM12 4h4v4h-4zM0 9h4v1h-4zM6 9h4v1h-4zM12 9h4v1h-4zM0 11h2v1h-2zM6 11h2v1h-2zM12 11h2v1h-2z"/></svg>
