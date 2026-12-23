@@ -17,20 +17,26 @@ $fw_shop_att = function ( $key, $default ) use ( $atts ) {
 	return isset( $atts[ $key ] ) && '' !== $atts[ $key ] ? $atts[ $key ] : $default;
 };
 
+// A switch saved before it had yes/no choices holds true / false: read both.
+$fw_shop_on = function ( $key, $default ) use ( $fw_shop_att ) {
+	$v = $fw_shop_att( $key, $default );
+	return true === $v || in_array( strtolower( (string) $v ), array( 'yes', 'true', '1', 'on' ), true );
+};
+
 $fw_shop_show = (string) $fw_shop_att( 'show', 'all' );
 $fw_shop_grid = FW_Shop_Render::grid( array(
 	'category'      => array_filter( (array) $fw_shop_att( 'categories', array() ) ),
 	'featured'      => 'featured' === $fw_shop_show,
 	'on_sale'       => 'sale' === $fw_shop_show,
-	'in_stock'      => 'yes' === $fw_shop_att( 'in_stock', 'no' ),
+	'in_stock'      => $fw_shop_on( 'in_stock', 'no' ),
 	'per_page'      => max( 1, min( 100, (int) $fw_shop_att( 'count', 6 ) ) ),
 	'orderby'       => (string) $fw_shop_att( 'orderby', 'menu' ),
-	'pagination'    => 'yes' === $fw_shop_att( 'pagination', 'no' ),
+	'pagination'    => $fw_shop_on( 'pagination', 'no' ),
 	'columns'       => (int) $fw_shop_att( 'columns', 3 ),
 	'heading_tag'   => (string) $fw_shop_att( 'heading_tag', 'h3' ),
-	'show_price'    => 'yes' === $fw_shop_att( 'show_price', 'yes' ),
-	'show_category' => 'yes' === $fw_shop_att( 'show_category', 'no' ),
-	'show_excerpt'  => 'yes' === $fw_shop_att( 'show_excerpt', 'no' ),
+	'show_price'    => $fw_shop_on( 'show_price', 'yes' ),
+	'show_category' => $fw_shop_on( 'show_category', 'no' ),
+	'show_excerpt'  => $fw_shop_on( 'show_excerpt', 'no' ),
 	'image_size'    => (string) $fw_shop_att( 'image_size', 'medium_large' ),
 ) );
 

@@ -33,6 +33,8 @@ $options = array(
 			'in_stock' => array(
 				'label' => __( 'Hide what is out of stock', 'fw' ),
 				'type'  => 'switch',
+				'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
+				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
 				'value' => 'no',
 			),
 			'count' => array(
@@ -58,6 +60,8 @@ $options = array(
 				'label' => __( 'Pages', 'fw' ),
 				'desc'  => __( 'Add numbered pages under the grid when there are more products than the number above.', 'fw' ),
 				'type'  => 'switch',
+				'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
+				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
 				'value' => 'no',
 			),
 		),
@@ -89,16 +93,22 @@ $options = array(
 				'label' => __( 'Show the price', 'fw' ),
 				'desc'  => __( 'The shop\'s own price setting still applies: a hidden price stays hidden.', 'fw' ),
 				'type'  => 'switch',
+				'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
+				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
 				'value' => 'yes',
 			),
 			'show_category' => array(
 				'label' => __( 'Show the category', 'fw' ),
 				'type'  => 'switch',
+				'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
+				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
 				'value' => 'no',
 			),
 			'show_excerpt' => array(
 				'label' => __( 'Show the short description', 'fw' ),
 				'type'  => 'switch',
+				'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
+				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
 				'value' => 'no',
 			),
 			'image_size' => array(
