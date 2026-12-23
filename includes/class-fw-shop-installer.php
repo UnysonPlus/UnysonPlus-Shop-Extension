@@ -14,7 +14,7 @@
  *   fw_shop_downloads  the right to download a digital product's files, with its limits
  *   fw_shop_carts      what a visitor has put in their cart (found again by a cookie, or by their account)
  *   fw_shop_orders     one row per order, with its totals as they were when it was placed
- *   fw_shop_order_items   what was bought: a copy of the name, variant and price at that moment
+ *   fw_shop_order_items   what was bought: a copy of the name, variant, add-ons and price at that moment
  *   fw_shop_order_events  append-only history of what happened to each order
  *
  * dbDelta formatting: two spaces after PRIMARY KEY, KEY not INDEX, one field per line.
@@ -22,7 +22,7 @@
  */
 class FW_Shop_Installer {
 
-	const DB_VERSION        = '2';
+	const DB_VERSION        = '3';
 	const DB_VERSION_OPTION = 'fw_ext_shop_db_version';
 
 	/**
@@ -203,6 +203,7 @@ class FW_Shop_Installer {
 			price decimal(18,4) NOT NULL DEFAULT 0,
 			total decimal(18,4) NOT NULL DEFAULT 0,
 			weight decimal(12,4) NOT NULL DEFAULT 0,
+			addons longtext NULL,
 			download_token varchar(64) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			KEY order_id (order_id),

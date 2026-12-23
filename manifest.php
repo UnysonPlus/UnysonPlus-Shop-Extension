@@ -14,6 +14,26 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 
+
+
+1.0.4 - Product add-ons. Groups of extras a customer picks with a product, sold as ONE cart
+ *         line: toppings for a bowl, flavours for a box of six. A group has its own rule
+ *         (choose exactly N, at least, up to, or optional), can include its first picks in
+ *         the price (the dearest picks are the free ones) and can let a choice be picked more
+ *         than once. A choice has an extra price, a picture, a "Not today" switch and an
+ *         optional stock link to another product's variant, so a box draws on the single buns
+ *         and shows "Sold out" when one runs out. FW_Shop_Addons prices a line on the server
+ *         from what was picked; the cart keeps one line per product and set of picks; orders
+ *         keep a copy (new order_items.addons column, database version 3); holds and stock
+ *         are added up per variant across items and their add-ons. The product page gets a
+ *         picker (radios, tick boxes, or counters with a "4 of 6 chosen" count, a live total
+ *         from the new POST /cart/price, and the button off until the rules are met; the
+ *         fw-shop-addons-full event and an is-full class when a group fills). The cart,
+ *         checkout, order page, emails and Shop > Orders list the picks under the name.
+ *         /cart/add takes addons, /cart/set takes a line key. Edited in a new Add-ons tab,
+ *         and carried by the Shop JSON Import / Export (stock links by product handle and SKU).
+ *
  * 1.0.1 - Selling (Shop roadmap Phase 2). A cart kept per visitor that stores no prices and is
  *         priced again on every read (FW_Shop_Cart); a one-page checkout that prices
  *         everything once more on the server, sets the items aside and asks the shared
@@ -46,7 +66,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.3';
+$manifest['version']    = '1.0.4';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

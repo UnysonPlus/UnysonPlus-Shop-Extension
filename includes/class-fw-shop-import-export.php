@@ -133,8 +133,60 @@ class FW_Shop_Import_Export {
 			'download_days'  => $p['download_days'],
 			'files'          => $files,
 			'variants'       => $variants,
+			'addons'         => self::addons_out( $p['addons'] ),
 			'fields'         => (object) $fields,
 		);
+	}
+
+	/**
+	 * Add-ons as a file carries them: a picture by its address, and a stock link by the product's
+	 * handle and the variant's SKU (or options), so it finds the same variant on another site.
+	 */
+	private static function addons_out( array $groups ) {
+		foreach ( $groups as &$g ) {
+			foreach ( $g['choices'] as &$c ) {
+				$c['image'] = self::url( $c['image_id'] );
+				$c['price'] = FW_Shop_Settings::plain( $c['price'] );
+				$v          = $c['variant_id'] ? FW_Shop_Variants::get( $c['variant_id'] ) : null;
+				$post       = $v ? get_post( $v['product_id'] ) : null;
+				$c['stock'] = $post ? array( 'product' => $post->post_name, 'sku' => $v['sku'], 'attrs' => (object) $v['attrs'] ) : null;
+				unset( $c['image_id'], $c['variant_id'] );
+			}
+			unset( $c );
+		}
+		unset( $g );
+		return $groups;
+	}
+
+	/** The other way: pictures and stock links found on this site. */
+	private static function addons_in( $groups ) {
+		$groups = is_array( $groups ) ? $groups : array();
+		foreach ( $groups as &$g ) {
+			if ( ! is_array( $g ) ) {
+				continue;
+			}
+			foreach ( (array) ( $g['choices'] ?? array() ) as $i => $c ) {
+				if ( ! is_array( $c ) ) {
+					continue;
+				}
+				if ( isset( $c['image'] ) ) {
+					$c['image_id'] = self::image_id( (string) $c['image'] );
+				}
+				$c['variant_id'] = 0;
+				$ref             = (array) ( $c['stock'] ?? array() );
+				$pid             = ! empty( $ref['product'] ) ? FW_Shop_Products::find_by_handle( sanitize_title( (string) $ref['product'] ) ) : 0;
+				foreach ( $pid ? FW_Shop_Variants::for_product( $pid ) : array() as $v ) {
+					$sku = (string) ( $ref['sku'] ?? '' );
+					if ( '' !== $sku ? $sku === $v['sku'] : (array) ( $ref['attrs'] ?? array() ) == $v['attrs'] ) {
+						$c['variant_id'] = (int) $v['id'];
+						break;
+					}
+				}
+				$g['choices'][ $i ] = $c;
+			}
+		}
+		unset( $g );
+		return $groups;
 	}
 
 	/**
@@ -327,6 +379,7 @@ class FW_Shop_Import_Export {
 			$parent = '' !== (string) ( $c['parent'] ?? '' ) ? get_term_by( 'slug', sanitize_title( $c['parent'] ), FW_Shop_Products::CATEGORY ) : null;
 			wp_insert_term( (string) ( $c['name'] ?? $slug ), FW_Shop_Products::CATEGORY, array( 'slug' => $slug, 'parent' => $parent ? (int) $parent->term_id : 0, 'description' => (string) ( $c['description'] ?? '' ) ) );
 		}
+		$addons = array(); // product id => groups, saved once every product exists (a box draws on the single buns)
 		foreach ( (array) ( $package['products'] ?? array() ) as $n => $p ) {
 			if ( ! is_array( $p ) ) {
 				continue;
@@ -401,6 +454,9 @@ class FW_Shop_Import_Export {
 			} else {
 				FW_Shop_Products::save( $id, $data, 'import' );
 			}
+			if ( isset( $p['addons'] ) && is_array( $p['addons'] ) ) {
+				$addons[ $id ] = $p['addons'];
+			}
 			if ( ! empty( $p['fields'] ) && function_exists( 'fw_set_db_post_option' ) ) {
 				foreach ( (array) $p['fields'] as $name => $value ) {
 					$name = preg_replace( '/[^a-z0-9_]/', '', strtolower( (string) $name ) );
@@ -409,6 +465,9 @@ class FW_Shop_Import_Export {
 					}
 				}
 			}
+		}
+		foreach ( $addons as $id => $groups ) {
+			FW_Shop_Products::save( $id, array( 'addons' => self::addons_in( $groups ) ), 'import' );
 		}
 		/**
 		 * Fires after an import (not after a dry run).

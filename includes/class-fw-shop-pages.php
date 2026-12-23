@@ -88,6 +88,7 @@ class FW_Shop_Pages {
 		$id   = 'fw-shop-qty-' . $product['id'];
 		$html = '<form class="fw-shop-buy" method="post" data-fw-shop-buy>';
 		$html .= '<input type="hidden" name="variant" value="' . (int) ( $variant ? $variant['id'] : 0 ) . '">';
+		$html .= FW_Shop_Addons::picker( $product );
 		$html .= '<p class="fw-shop-buy__row"><label class="screen-reader-text" for="' . esc_attr( $id ) . '">' . esc_html__( 'Quantity', 'fw' ) . '</label>';
 		$html .= '<input type="number" id="' . esc_attr( $id ) . '" name="qty" value="1" min="1" step="1" inputmode="numeric" class="fw-shop-buy__qty"> ';
 		$html .= '<button type="submit" class="btn btn-primary"' . ( $out ? ' disabled' : '' ) . ' data-label="' . esc_attr__( 'Add to cart', 'fw' ) . '" data-out="' . esc_attr__( 'Out of stock', 'fw' ) . '">' . esc_html( $out ? __( 'Out of stock', 'fw' ) : __( 'Add to cart', 'fw' ) ) . '</button></p>';
@@ -149,14 +150,14 @@ class FW_Shop_Pages {
 		$t     = FW_Shop_Cart::totals( $c );
 		$html .= '<table class="fw-shop-lines"><thead><tr><th scope="col" colspan="2">' . esc_html__( 'Product', 'fw' ) . '</th><th scope="col">' . esc_html__( 'Price', 'fw' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'fw' ) . '</th><th scope="col" class="fw-shop-n">' . esc_html__( 'Total', 'fw' ) . '</th><th scope="col"><span class="screen-reader-text">' . esc_html__( 'Remove', 'fw' ) . '</span></th></tr></thead><tbody>';
 		foreach ( $c['lines'] as $l ) {
-			$qid   = 'fw-shop-line-' . $l['variant_id'];
+			$qid   = 'fw-shop-line-' . str_replace( '~', '-', $l['key'] );
 			$html .= '<tr>';
 			$html .= '<td class="fw-shop-lines__img">' . ( '' !== $l['image'] ? '<img src="' . esc_url( $l['image'] ) . '" alt="" loading="lazy">' : '' ) . '</td>';
-			$html .= '<td class="fw-shop-lines__name"><a href="' . esc_url( $l['url'] ) . '">' . esc_html( $l['name'] ) . '</a>' . ( '' !== $l['variant'] ? '<br><span class="fw-shop-muted">' . esc_html( $l['variant'] ) . '</span>' : '' ) . '</td>';
+			$html .= '<td class="fw-shop-lines__name"><a href="' . esc_url( $l['url'] ) . '">' . esc_html( $l['name'] ) . '</a>' . ( '' !== $l['variant'] ? '<br><span class="fw-shop-muted">' . esc_html( $l['variant'] ) . '</span>' : '' ) . FW_Shop_Addons::html( $l['addons'] ) . '</td>';
 			$html .= '<td data-label="' . esc_attr__( 'Price', 'fw' ) . '">' . self::money( $l['price'] ) . '</td>';
-			$html .= '<td data-label="' . esc_attr__( 'Quantity', 'fw' ) . '"><label class="screen-reader-text" for="' . esc_attr( $qid ) . '">' . esc_html( sprintf( __( 'Quantity of %s', 'fw' ), $l['name'] ) ) . '</label><input type="number" id="' . esc_attr( $qid ) . '" class="fw-shop-lines__qty" value="' . (int) $l['qty'] . '" min="0"' . ( null !== $l['max'] ? ' max="' . (int) $l['max'] . '"' : '' ) . ' step="1" inputmode="numeric" data-fw-shop-qty="' . (int) $l['variant_id'] . '"></td>';
+			$html .= '<td data-label="' . esc_attr__( 'Quantity', 'fw' ) . '"><label class="screen-reader-text" for="' . esc_attr( $qid ) . '">' . esc_html( sprintf( __( 'Quantity of %s', 'fw' ), $l['name'] ) ) . '</label><input type="number" id="' . esc_attr( $qid ) . '" class="fw-shop-lines__qty" value="' . (int) $l['qty'] . '" min="0"' . ( null !== $l['max'] ? ' max="' . (int) $l['max'] . '"' : '' ) . ' step="1" inputmode="numeric" data-fw-shop-qty="' . esc_attr( $l['key'] ) . '"></td>';
 			$html .= '<td class="fw-shop-n" data-label="' . esc_attr__( 'Total', 'fw' ) . '">' . self::money( $l['total'] ) . '</td>';
-			$html .= '<td><button type="button" class="fw-shop-remove" data-fw-shop-remove="' . (int) $l['variant_id'] . '" aria-label="' . esc_attr( sprintf( __( 'Remove %s', 'fw' ), $l['name'] ) ) . '">&times;</button></td>';
+			$html .= '<td><button type="button" class="fw-shop-remove" data-fw-shop-remove="' . esc_attr( $l['key'] ) . '" aria-label="' . esc_attr( sprintf( __( 'Remove %s', 'fw' ), $l['name'] ) ) . '">&times;</button></td>';
 			$html .= '</tr>';
 		}
 		$html .= '</tbody></table>';
@@ -352,7 +353,7 @@ class FW_Shop_Pages {
 		$t    = FW_Shop_Cart::totals( $c, $ctx );
 		$html = '<h2 class="fw-shop-checkout__title">' . esc_html__( 'Your order', 'fw' ) . '</h2><ul class="fw-shop-summary-lines">';
 		foreach ( $c['lines'] as $l ) {
-			$html .= '<li><span>' . esc_html( $l['name'] ) . ( '' !== $l['variant'] ? ' <span class="fw-shop-muted">(' . esc_html( $l['variant'] ) . ')</span>' : '' ) . ' &times; ' . (int) $l['qty'] . '</span><span>' . self::money( $l['total'] ) . '</span></li>';
+			$html .= '<li><span>' . esc_html( $l['name'] ) . ( '' !== $l['variant'] ? ' <span class="fw-shop-muted">(' . esc_html( $l['variant'] ) . ')</span>' : '' ) . ' &times; ' . (int) $l['qty'] . FW_Shop_Addons::html( $l['addons'] ) . '</span><span>' . self::money( $l['total'] ) . '</span></li>';
 		}
 		$html .= '</ul>';
 		if ( '' !== $t['coupon_error'] ) {
@@ -435,7 +436,7 @@ class FW_Shop_Pages {
 		};
 		$html = '<table class="fw-shop-lines fw-shop-lines--order"><thead><tr><th scope="col">' . esc_html__( 'Product', 'fw' ) . '</th><th scope="col">' . esc_html__( 'Quantity', 'fw' ) . '</th><th scope="col" class="fw-shop-n">' . esc_html__( 'Total', 'fw' ) . '</th></tr></thead><tbody>';
 		foreach ( $order['items'] as $i ) {
-			$html .= '<tr><td>' . esc_html( $i['name'] ) . ( '' !== $i['variant'] ? ' <span class="fw-shop-muted">(' . esc_html( $i['variant'] ) . ')</span>' : '' ) . '</td><td>' . (int) $i['qty'] . '</td><td class="fw-shop-n">' . $m( $i['total'] ) . '</td></tr>';
+			$html .= '<tr><td>' . esc_html( $i['name'] ) . ( '' !== $i['variant'] ? ' <span class="fw-shop-muted">(' . esc_html( $i['variant'] ) . ')</span>' : '' ) . FW_Shop_Addons::html( $i['addons'], $order['currency'] ) . '</td><td>' . (int) $i['qty'] . '</td><td class="fw-shop-n">' . $m( $i['total'] ) . '</td></tr>';
 		}
 		$html .= '</tbody><tfoot>';
 		$foot  = function ( $label, $value, $strong = false ) {

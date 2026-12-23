@@ -125,6 +125,23 @@ class FW_Shop_Emails {
 	}
 
 	/** What was bought and its sums, with the styles written in (email programs ignore stylesheets). */
+	/** An item's add-ons, under its name (inline styles: mail programs drop style sheets). */
+	private static function addons( array $item ) {
+		$picks = (array) ( $item['addons']['picks'] ?? array() );
+		if ( ! $picks ) {
+			return '';
+		}
+		$by = array();
+		foreach ( $picks as $p ) {
+			$by[ (string) $p['group'] ][] = ( (int) $p['qty'] > 1 ? (int) $p['qty'] . ' × ' : '' ) . (string) $p['label'];
+		}
+		$out = '';
+		foreach ( $by as $group => $names ) {
+			$out .= '<br><span style="color:#5f6266;font-size:13px;">' . esc_html( $group . ': ' . implode( ', ', $names ) ) . '</span>';
+		}
+		return $out;
+	}
+
 	private static function items( array $order ) {
 		$m    = function ( $n ) use ( $order ) {
 			return esc_html( FW_Shop_Settings::money( $n, $order['currency'] ) );
@@ -132,7 +149,7 @@ class FW_Shop_Emails {
 		$td   = 'padding:8px 0;border-bottom:1px solid #e3e5e8;';
 		$html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:20px 0;font-size:14px;">';
 		foreach ( $order['items'] as $i ) {
-			$html .= '<tr><td style="' . $td . '">' . esc_html( $i['name'] ) . ( '' !== $i['variant'] ? ' <span style="color:#5f6266;">(' . esc_html( $i['variant'] ) . ')</span>' : '' ) . ' &times; ' . (int) $i['qty'] . '</td><td align="right" style="' . $td . '">' . $m( $i['total'] ) . '</td></tr>';
+			$html .= '<tr><td style="' . $td . '">' . esc_html( $i['name'] ) . ( '' !== $i['variant'] ? ' <span style="color:#5f6266;">(' . esc_html( $i['variant'] ) . ')</span>' : '' ) . ' &times; ' . (int) $i['qty'] . self::addons( $i ) . '</td><td align="right" style="' . $td . '">' . $m( $i['total'] ) . '</td></tr>';
 		}
 		$row   = function ( $label, $value, $bold = false ) {
 			$s = 'padding:6px 0;' . ( $bold ? 'font-weight:bold;font-size:16px;' : 'color:#5f6266;' );

@@ -187,7 +187,7 @@ class FW_Shop_Checkout {
 		$items = array();
 		$names = array();
 		foreach ( $contents['lines'] as $l ) {
-			$items[] = array( 'product_id' => $l['product_id'], 'variant_id' => $l['variant_id'], 'name' => $l['name'], 'variant' => $l['variant'], 'sku' => $l['sku'], 'type' => $l['type'], 'qty' => $l['qty'], 'price' => $l['price'], 'total' => $l['total'], 'weight' => $l['weight'] );
+			$items[] = array( 'product_id' => $l['product_id'], 'variant_id' => $l['variant_id'], 'name' => $l['name'], 'variant' => $l['variant'], 'sku' => $l['sku'], 'type' => $l['type'], 'qty' => $l['qty'], 'price' => $l['price'], 'total' => $l['total'], 'weight' => $l['weight'], 'addons' => $l['addons'] );
 			$names[] = $l['name'] . ( $l['qty'] > 1 ? ' × ' . $l['qty'] : '' );
 		}
 		$cart_row = FW_Shop_Cart::row_id();
@@ -216,13 +216,15 @@ class FW_Shop_Checkout {
 		}
 		$order = FW_Shop_Orders::get( $order_id );
 
-		/* Set the items aside while the payer pays. */
-		foreach ( $order['items'] as $i ) {
-			$held = FW_Shop_Stock::hold( $i['variant_id'], $i['qty'], $order['order_key'] );
+		/* Set the items aside while the payer pays: per variant, the items and what their add-ons draw on. */
+		foreach ( FW_Shop_Addons::stock_needs( $order['items'] ) as $vid => $qty ) {
+			$held = FW_Shop_Stock::hold( $vid, $qty, $order['order_key'] );
 			if ( is_wp_error( $held ) ) {
+				$v    = FW_Shop_Variants::get( $vid );
+				$name = $v ? trim( get_the_title( $v['product_id'] ) . ' ' . FW_Shop_Variants::label( $v ) ) : '';
 				FW_Shop_Stock::release( $order['order_key'] );
-				FW_Shop_Orders::move( $order_id, array( 'pending' ), 'cancelled', 'Out of stock at checkout: ' . $i['name'] );
-				return new WP_Error( 'stock', sprintf( __( '%1$s: %2$s', 'fw' ), $i['name'], $held->get_error_message() ) );
+				FW_Shop_Orders::move( $order_id, array( 'pending' ), 'cancelled', 'Out of stock at checkout: ' . $name );
+				return new WP_Error( 'stock', sprintf( __( '%1$s: %2$s', 'fw' ), $name, $held->get_error_message() ) );
 			}
 		}
 
@@ -234,7 +236,8 @@ class FW_Shop_Checkout {
 
 		$lines = array();
 		foreach ( $order['items'] as $i ) {
-			$lines[] = array( 'label' => $i['name'] . ( '' !== $i['variant'] ? ' (' . $i['variant'] . ')' : '' ), 'amount' => $i['price'], 'quantity' => $i['qty'] );
+			$label   = $i['name'] . ( '' !== $i['variant'] ? ' (' . $i['variant'] . ')' : '' ) . ( ! empty( $i['addons']['text'] ) ? ' - ' . $i['addons']['text'] : '' );
+			$lines[] = array( 'label' => mb_substr( $label, 0, 250 ), 'amount' => $i['price'], 'quantity' => $i['qty'] );
 		}
 		if ( $order['shipping'] > 0 ) {
 			$lines[] = array( 'label' => '' !== $order['shipping_label'] ? $order['shipping_label'] : __( 'Delivery', 'fw' ), 'amount' => $order['shipping'], 'quantity' => 1 );
@@ -312,9 +315,10 @@ class FW_Shop_Checkout {
 			return;
 		}
 		FW_Shop_Stock::release( $order['order_key'] ); // the hold becomes a sale
-		foreach ( $order['items'] as $i ) {
-			if ( FW_Shop_Variants::get( $i['variant_id'] ) && ! empty( FW_Shop_Products::meta( $i['product_id'] )['manage_stock'] ) ) {
-				FW_Shop_Stock::change( $i['variant_id'], - $i['qty'], 'sale', '', $order['number'] );
+		foreach ( FW_Shop_Addons::stock_needs( $order['items'] ) as $vid => $qty ) {
+			$v = FW_Shop_Variants::get( $vid );
+			if ( $v && ! empty( FW_Shop_Products::meta( $v['product_id'] )['manage_stock'] ) ) {
+				FW_Shop_Stock::change( $vid, - $qty, 'sale', '', $order['number'] );
 			}
 		}
 	}
@@ -327,9 +331,10 @@ class FW_Shop_Checkout {
 		if ( ! $wpdb->query( $wpdb->prepare( "UPDATE {$t} SET stock_taken = 0 WHERE id = %d AND stock_taken = 1", $order['id'] ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL
 			return;
 		}
-		foreach ( $order['items'] as $i ) {
-			if ( FW_Shop_Variants::get( $i['variant_id'] ) && ! empty( FW_Shop_Products::meta( $i['product_id'] )['manage_stock'] ) ) {
-				FW_Shop_Stock::change( $i['variant_id'], $i['qty'], 'refund', '', $order['number'] );
+		foreach ( FW_Shop_Addons::stock_needs( $order['items'] ) as $vid => $qty ) {
+			$v = FW_Shop_Variants::get( $vid );
+			if ( $v && ! empty( FW_Shop_Products::meta( $v['product_id'] )['manage_stock'] ) ) {
+				FW_Shop_Stock::change( $vid, $qty, 'refund', '', $order['number'] );
 			}
 		}
 	}

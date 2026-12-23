@@ -7,11 +7,15 @@
  * FW_Shop_Cart / FW_Shop_Checkout and answers with the pages' own renderings.
  *
  *     GET  /cart                  { count, html }
- *     POST /cart/add              variant, qty               { ok, message, count, cart_url }
- *     POST /cart/set              variant, qty (0 removes)   { ok, message, count, html }
+ *     POST /cart/add              variant, qty, addons       { ok, message, count, cart_url, price, total, addons }
+ *     POST /cart/price            variant, qty, addons       { ok, price, total, price_html, total_html, addons } or { ok: false, message }
+ *     POST /cart/set              line (or variant), qty (0 removes)   { ok, message, count, html }
  *     POST /cart/coupon           code ('' removes)          { ok, message, count, html }
  *     POST /checkout/quote        address, shipping_method, payment, email   { choices, summary }
  *     POST /checkout              the checkout form          { ok, redirect } or { ok: false, message, field }
+ *
+ * `addons` is what was picked: { group key: { choice key: how many } } (see FW_Shop_Addons::picks()).
+ * Prices always come from the server.
  *
  * A browser that is logged in must send X-WP-Nonce, or WordPress treats the request as a guest's.
  * Pages may be cached, so the script asks for a fresh one first: admin-ajax.php?action=fw_shop_nonce.
@@ -38,6 +42,7 @@ class FW_Shop_Rest {
 			'/cart'           => array( 'GET', '_cart' ),
 			'/cart/add'       => array( 'POST', '_add' ),
 			'/cart/set'       => array( 'POST', '_set' ),
+			'/cart/price'     => array( 'POST', '_price' ),
 			'/cart/coupon'    => array( 'POST', '_coupon' ),
 			'/checkout/quote' => array( 'POST', '_quote' ),
 			'/checkout'       => array( 'POST', '_place' ),
@@ -92,16 +97,33 @@ class FW_Shop_Rest {
 		if ( ! $variant ) {
 			return self::answer( array( 'ok' => false, 'message' => __( 'Please choose the options first.', 'fw' ), 'count' => self::count() ), 400 );
 		}
-		$ok = FW_Shop_Cart::add( $variant, max( 1, (int) $r->get_param( 'qty' ) ) );
+		$qty    = max( 1, (int) $r->get_param( 'qty' ) );
+		$addons = FW_Shop_Addons::picks( $r->get_param( 'addons' ) );
+		$ok     = FW_Shop_Cart::add( $variant, $qty, $addons );
 		if ( is_wp_error( $ok ) ) {
 			return self::answer( array( 'ok' => false, 'message' => $ok->get_error_message(), 'count' => self::count() ), 400 );
 		}
-		return self::answer( array( 'ok' => true, 'message' => __( 'Added to your cart.', 'fw' ), 'count' => self::count(), 'cart_url' => FW_Shop_Cart::url(), 'cart_label' => __( 'View cart', 'fw' ) ) );
+		$q = FW_Shop_Cart::quote( $variant, $addons, $qty );
+		return self::answer( array_merge(
+			array( 'ok' => true, 'message' => __( 'Added to your cart.', 'fw' ), 'count' => self::count(), 'cart_url' => FW_Shop_Cart::url(), 'cart_label' => __( 'View cart', 'fw' ) ),
+			is_wp_error( $q ) ? array() : $q
+		) );
+	}
+
+	/** @internal The price of one line with its add-ons, for the product page's live total. Adds nothing. */
+	public static function _price( WP_REST_Request $r ) {
+		$q = FW_Shop_Cart::quote( (int) $r->get_param( 'variant' ), FW_Shop_Addons::picks( $r->get_param( 'addons' ) ), max( 1, (int) $r->get_param( 'qty' ) ) );
+		if ( is_wp_error( $q ) ) {
+			return self::answer( array( 'ok' => false, 'message' => $q->get_error_message() ) );
+		}
+		return self::answer( array_merge( array( 'ok' => true, 'price_html' => FW_Shop_Settings::money( $q['price'] ), 'total_html' => FW_Shop_Settings::money( $q['total'] ) ), $q ) );
 	}
 
 	/** @internal */
 	public static function _set( WP_REST_Request $r ) {
-		$ok  = FW_Shop_Cart::set( (int) $r->get_param( 'variant' ), (int) $r->get_param( 'qty' ) );
+		$line = (string) $r->get_param( 'line' );
+		$line = '' !== $line ? sanitize_text_field( $line ) : (int) $r->get_param( 'variant' );
+		$ok   = FW_Shop_Cart::set( $line, (int) $r->get_param( 'qty' ) );
 		$err = is_wp_error( $ok );
 		return self::answer( array( 'ok' => ! $err, 'message' => $err ? $ok->get_error_message() : '', 'html' => FW_Shop_Pages::cart_inner( $err ? $ok->get_error_message() : '', true ), 'count' => self::count() ) );
 	}

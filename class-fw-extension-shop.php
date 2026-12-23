@@ -43,6 +43,7 @@ class FW_Extension_Shop extends FW_Extension {
 		require_once $dir . 'class-fw-shop-variants.php';
 		require_once $dir . 'class-fw-shop-stock.php';
 		require_once $dir . 'class-fw-shop-products.php';
+		require_once $dir . 'class-fw-shop-addons.php';
 		require_once $dir . 'class-fw-shop-files.php';
 		require_once $dir . 'class-fw-shop-fields.php';
 		require_once $dir . 'class-fw-shop-catalog-mode.php';

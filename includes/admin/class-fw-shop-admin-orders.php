@@ -232,7 +232,7 @@ class FW_Shop_Admin_Orders {
 							<tbody>
 								<?php foreach ( $o['items'] as $i ) : ?>
 									<tr>
-										<td><?php echo $i['product_id'] && get_post( $i['product_id'] ) ? '<a href="' . esc_url( (string) get_edit_post_link( $i['product_id'] ) ) . '">' . esc_html( $i['name'] ) . '</a>' : esc_html( $i['name'] ); ?><?php echo '' !== $i['variant'] ? '<br><span class="description">' . esc_html( $i['variant'] ) . '</span>' : ''; ?><?php echo 'physical' !== $i['type'] ? ' <span class="fw-shop-tag">' . esc_html( 'digital' === $i['type'] ? __( 'Download', 'fw' ) : __( 'Service', 'fw' ) ) . '</span>' : ''; ?></td>
+										<td><?php echo $i['product_id'] && get_post( $i['product_id'] ) ? '<a href="' . esc_url( (string) get_edit_post_link( $i['product_id'] ) ) . '">' . esc_html( $i['name'] ) . '</a>' : esc_html( $i['name'] ); ?><?php echo '' !== $i['variant'] ? '<br><span class="description">' . esc_html( $i['variant'] ) . '</span>' : ''; ?><?php echo FW_Shop_Addons::html( $i['addons'], $o['currency'], 'fw-shop-addons-list description' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside ?><?php echo 'physical' !== $i['type'] ? ' <span class="fw-shop-tag">' . esc_html( 'digital' === $i['type'] ? __( 'Download', 'fw' ) : __( 'Service', 'fw' ) ) . '</span>' : ''; ?></td>
 										<td><?php echo esc_html( $i['sku'] ); ?></td>
 										<td class="fw-shop-num"><?php echo $m( $i['price'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
 										<td class="fw-shop-num"><?php echo (int) $i['qty']; ?></td>

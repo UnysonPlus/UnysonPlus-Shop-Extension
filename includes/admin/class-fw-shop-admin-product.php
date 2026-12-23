@@ -74,6 +74,19 @@ class FW_Shop_Admin_Product {
 				'picture'     => __( 'Picture', 'fw' ),
 				'variant'     => __( 'Variant', 'fw' ),
 				'sell'        => __( 'Offer it', 'fw' ),
+				'groupName'   => __( 'Group name, e.g. Toppings', 'fw' ),
+				'min'         => __( 'Choose at least', 'fw' ),
+				'max'         => __( 'At most (0 = no limit)', 'fw' ),
+				'free'        => __( 'Included in the price', 'fw' ),
+				'repeat'      => __( 'A choice can be picked more than once', 'fw' ),
+				'removeGroup' => __( 'Remove this group', 'fw' ),
+				'choice'      => __( 'Choice', 'fw' ),
+				'extra'       => __( 'Extra price', 'fw' ),
+				'stockFrom'   => __( 'Stock from', 'fw' ),
+				'noStock'     => __( 'No stock limit', 'fw' ),
+				'offToday'    => __( 'Not today', 'fw' ),
+				'addChoice'   => __( 'Add a choice', 'fw' ),
+				'up'          => __( 'Move up', 'fw' ),
 			),
 		) );
 	}
@@ -105,7 +118,15 @@ class FW_Shop_Admin_Product {
 				$gallery[] = array( 'id' => $id, 'url' => $img[0] );
 			}
 		}
-		$state = array( 'options' => $m['options'], 'variants' => $variants, 'gallery' => $gallery, 'files' => $m['files'], 'currency' => FW_Shop_Settings::currency() );
+		$addons = $m['addons'];
+		foreach ( $addons as $gi => $g ) {
+			foreach ( $g['choices'] as $ci => $c ) {
+				$img = $c['image_id'] ? wp_get_attachment_image_src( $c['image_id'], 'thumbnail' ) : null;
+				$addons[ $gi ]['choices'][ $ci ]['image'] = $img ? $img[0] : '';
+				$addons[ $gi ]['choices'][ $ci ]['price'] = $c['price'] > 0 ? FW_Shop_Settings::plain( $c['price'] ) : '';
+			}
+		}
+		$state = array( 'options' => $m['options'], 'variants' => $variants, 'gallery' => $gallery, 'files' => $m['files'], 'addons' => $addons, 'stock' => self::stock_variants( $post->ID ), 'currency' => FW_Shop_Settings::currency() );
 		$tabs  = array(
 			'general'  => __( 'General', 'fw' ),
 			'variants' => __( 'Prices and variants', 'fw' ),
@@ -113,6 +134,7 @@ class FW_Shop_Admin_Product {
 			'pictures' => __( 'Pictures', 'fw' ),
 			'shipping' => __( 'Shipping', 'fw' ),
 			'files'    => __( 'Downloads', 'fw' ),
+			'addons'   => __( 'Add-ons', 'fw' ),
 		);
 		wp_nonce_field( 'fw_shop_product_' . $post->ID, 'fw_shop_nonce' );
 		?>
@@ -240,8 +262,36 @@ class FW_Shop_Admin_Product {
 				</table>
 				<p class="description"><?php esc_html_e( 'Download links are sent with an order, once the shop sells.', 'fw' ); ?></p>
 			</div>
+
+			<div class="fw-shop-tabpanel" role="tabpanel" id="fw-shop-panel-addons" aria-labelledby="fw-shop-tab-addons" hidden>
+				<p class="description"><?php esc_html_e( 'Extras the customer picks with this product, sold as one line in the cart: toppings for a bowl, flavours for a box. Each group has its own rule (choose exactly 6, up to 3, or none), and its first picks can be included in the price.', 'fw' ); ?></p>
+				<div class="fw-shop-addons-editor" data-addons></div>
+				<input type="hidden" name="fw_shop[addons]" value="<?php echo esc_attr( (string) wp_json_encode( $m['addons'] ) ); ?>" data-addons-json>
+				<p><button type="button" class="button" data-add-group><?php esc_html_e( 'Add a group', 'fw' ); ?></button></p>
+				<p class="description"><?php esc_html_e( '"Stock from" takes the stock of another variant, such as the single bun of the same flavour: when it runs out, the choice shows as sold out. "Not today" hides a choice for now without removing it.', 'fw' ); ?></p>
+			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * The variants an add-on can draw its stock from: those of products that count their stock.
+	 *
+	 * @return array [ { id, label } ]
+	 */
+	private static function stock_variants( $exclude ) {
+		$out = array();
+		$ids = get_posts( array( 'post_type' => FW_Shop_Products::POST_TYPE, 'post_status' => array( 'publish', 'draft', 'private' ), 'numberposts' => 300, 'fields' => 'ids', 'orderby' => 'title', 'order' => 'ASC', 'post__not_in' => array( (int) $exclude ) ) );
+		foreach ( $ids as $id ) {
+			if ( ! FW_Shop_Products::meta( $id )['manage_stock'] ) {
+				continue;
+			}
+			foreach ( FW_Shop_Variants::for_product( $id ) as $v ) {
+				$label = FW_Shop_Variants::label( $v );
+				$out[] = array( 'id' => (int) $v['id'], 'label' => get_the_title( $id ) . ( '' !== $label ? ' - ' . $label : '' ) . ( '' !== $v['sku'] ? ' (' . $v['sku'] . ')' : '' ) );
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -274,6 +324,9 @@ class FW_Shop_Admin_Product {
 			'files'          => array_values( array_filter( (array) ( $in['files'] ?? array() ), 'is_array' ) ),
 			'options'        => array_slice( array_values( array_filter( (array) ( $in['options'] ?? array() ), 'is_array' ) ), 0, 3 ),
 		);
+		if ( isset( $in['addons'] ) ) {
+			$data['addons'] = (string) $in['addons']; // JSON, cleaned by FW_Shop_Addons::clean()
+		}
 		$have = array();
 		foreach ( FW_Shop_Variants::for_product( $post_id ) as $v ) {
 			$have[ $v['id'] ] = $v;

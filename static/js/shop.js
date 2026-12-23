@@ -61,8 +61,9 @@
 			mark( attrs );
 			var buy = root.querySelector( '[data-fw-shop-buy] button[type="submit"]' );
 			if ( buy ) {
-				buy.disabled    = ! v || v.status === 'out';
-				buy.textContent = v && v.status === 'out' ? buy.getAttribute( 'data-out' ) : buy.getAttribute( 'data-label' );
+				buy.fwVariantOff = ! v || v.status === 'out';
+				buy.disabled     = buy.fwVariantOff || !! buy.fwAddonsOff;
+				buy.textContent  = v && v.status === 'out' ? buy.getAttribute( 'data-out' ) : buy.getAttribute( 'data-label' );
 			}
 			if ( ! v ) {
 				if ( stock ) { stock.textContent = ''; stock.className = 'fw-shop-summary__stock'; }
@@ -72,7 +73,7 @@
 			if ( price ) { price.innerHTML = v.price; }
 			if ( stock ) { stock.textContent = v.stock; stock.className = 'fw-shop-summary__stock fw-shop-stock--' + v.status; }
 			if ( sku ) { sku.textContent = v.sku; sku.parentNode.hidden = ! v.sku; }
-			if ( field ) { field.value = v.id; }
+			if ( field ) { field.value = v.id; field.dispatchEvent( new Event( 'fw-shop-variant', { bubbles: true } ) ); }
 			if ( chosen ) { chosen.textContent = Object.keys( v.attrs ).map( function ( k ) { return v.attrs[ k ]; } ).join( ' / ' ); }
 			if ( v.image ) {
 				thumbs.forEach( function ( b ) { if ( String( b.getAttribute( 'data-id' ) ) === String( v.image ) ) { show( b ); } } );
@@ -153,15 +154,129 @@
 		return out;
 	}
 
+
+	/* ---------------------------------------------------------------- Add-ons */
+
+	// The picker inside an "Add to cart" form: counts, limits, the live total and the button.
+	// Prices are never worked out here: the total is asked for (cart/price).
+	function initAddons( form ) {
+		var box = form.querySelector( '[data-fw-shop-addons]' );
+		if ( ! box ) { return null; }
+		var groups = box.querySelectorAll( '.fw-shop-addon-group' );
+		var total  = box.querySelector( '[data-fw-shop-addons-total]' );
+		var btn    = form.querySelector( 'button[type="submit"]' );
+		var asked  = 0, timer;
+		function fmt( t, a, b ) { return String( t ).replace( '%1$d', a ).replace( '%2$d', b ).replace( '%d', a ).replace( '%s', a ); }
+		function inputs( g ) { return g.querySelectorAll( 'input[data-choice]' ); }
+		function count( g ) {
+			var n = 0;
+			inputs( g ).forEach( function ( i ) { n += g.getAttribute( 'data-type' ) === 'count' ? Math.max( 0, parseInt( i.value, 10 ) || 0 ) : ( i.checked ? 1 : 0 ); } );
+			return n;
+		}
+		function picks() {
+			var out = {};
+			groups.forEach( function ( g ) {
+				var key = g.getAttribute( 'data-group' ), mine = {}, any = false;
+				inputs( g ).forEach( function ( i ) {
+					var n = g.getAttribute( 'data-type' ) === 'count' ? Math.max( 0, parseInt( i.value, 10 ) || 0 ) : ( i.checked ? 1 : 0 );
+					if ( n ) { mine[ i.getAttribute( 'data-choice' ) ] = n; any = true; }
+				} );
+				if ( any ) { out[ key ] = mine; }
+			} );
+			return out;
+		}
+		function complete() {
+			var ok = true;
+			groups.forEach( function ( g ) {
+				var n = count( g ), min = +g.getAttribute( 'data-min' ), max = +g.getAttribute( 'data-max' );
+				if ( n < min || ( max && n > max ) ) { ok = false; }
+			} );
+			return ok;
+		}
+		function quote() {
+			if ( ! total ) { return; }
+			clearTimeout( timer );
+			if ( ! complete() ) { total.textContent = ''; return; }
+			timer = setTimeout( function () {
+				var v = values( form ), mine = ++asked;
+				var variant = parseInt( v.variant, 10 ) || 0;
+				if ( ! variant ) { total.textContent = ''; return; }
+				api( 'cart/price', { variant: variant, qty: parseInt( v.qty, 10 ) || 1, addons: picks() } ).then( function ( j ) {
+					if ( mine !== asked ) { return; }
+					if ( j && j.ok ) { total.innerHTML = fmt( box.getAttribute( 'data-total' ), j.total_html ); total.classList.remove( 'is-error' ); }
+					else { total.textContent = ( j && j.message ) || ''; total.classList.add( 'is-error' ); }
+				} ).catch( function () {} );
+			}, 200 );
+		}
+		function refresh() {
+			groups.forEach( function ( g ) {
+				var n = count( g ), max = +g.getAttribute( 'data-max' ), type = g.getAttribute( 'data-type' );
+				var full = !! max && n >= max, label = g.querySelector( '[data-count]' );
+				if ( label ) { label.textContent = type === 'radio' ? '' : ( max ? fmt( box.getAttribute( 'data-of' ), n, max ) : ( n ? fmt( box.getAttribute( 'data-some' ), n ) : '' ) ); }
+				inputs( g ).forEach( function ( i ) {
+					if ( i.closest( '.is-out' ) ) { return; }
+					if ( type === 'checkbox' ) { i.disabled = full && ! i.checked; }
+					if ( type === 'count' ) {
+						var val = Math.max( 0, parseInt( i.value, 10 ) || 0 ), left = i.hasAttribute( 'data-left' ) ? +i.getAttribute( 'data-left' ) : Infinity;
+						var wrap = i.closest( '.fw-shop-addon' );
+						wrap.querySelector( '[data-step="1"]' ).disabled = full || val >= left;
+						wrap.querySelector( '[data-step="-1"]' ).disabled = val <= 0;
+						wrap.classList.toggle( 'is-picked', val > 0 );
+					}
+				} );
+				var was = g.classList.contains( 'is-full' );
+				g.classList.toggle( 'is-full', full );
+				if ( full && ! was ) { g.dispatchEvent( new CustomEvent( 'fw-shop-addons-full', { bubbles: true, detail: { group: g.getAttribute( 'data-group' ), count: n } } ) ); }
+			} );
+			var ok = complete();
+			box.classList.toggle( 'is-complete', ok );
+			if ( btn ) {
+				if ( typeof btn.fwVariantOff === 'undefined' ) { btn.fwVariantOff = btn.disabled; }
+				btn.fwAddonsOff = ! ok;
+				btn.disabled    = btn.fwVariantOff || ! ok;
+			}
+			quote();
+		}
+		box.addEventListener( 'click', function ( e ) {
+			var b = e.target.closest ? e.target.closest( '[data-step]' ) : null;
+			if ( ! b || b.disabled ) { return; }
+			var i = b.parentNode.querySelector( 'input' );
+			i.value = Math.max( 0, ( parseInt( i.value, 10 ) || 0 ) + parseInt( b.getAttribute( 'data-step' ), 10 ) );
+			refresh();
+		} );
+		box.addEventListener( 'change', function ( e ) {
+			var i = e.target, g = i.closest && i.closest( '.fw-shop-addon-group' );
+			if ( g && g.getAttribute( 'data-type' ) === 'count' ) {
+				// A number typed in: keep it within the group and what is left.
+				var max = +g.getAttribute( 'data-max' ), left = i.hasAttribute( 'data-left' ) ? +i.getAttribute( 'data-left' ) : Infinity;
+				var val = Math.max( 0, parseInt( i.value, 10 ) || 0 );
+				i.value = 0;
+				if ( max ) { val = Math.min( val, max - count( g ) ); }
+				i.value = Math.min( val, left );
+			}
+			refresh();
+		} );
+		form.addEventListener( 'fw-shop-variant', quote );
+		var qty = form.querySelector( '[name="qty"]' );
+		if ( qty ) { qty.addEventListener( 'change', quote ); }
+		refresh();
+		return { picks: picks, complete: complete, need: box.getAttribute( 'data-need' ) };
+	}
+
 	function initBuy( form ) {
 		if ( form.fwShopReady ) { return; }
 		form.fwShopReady = true;
 		var result = form.querySelector( '.fw-shop-buy__result' ), btn = form.querySelector( 'button[type="submit"]' );
+		var addons = initAddons( form );
 		form.addEventListener( 'submit', function ( e ) {
 			e.preventDefault();
-			var cfg = window.fwShop || {}, v = values( form );
+			var cfg = window.fwShop || {}, v = values( form ), body = { variant: parseInt( v.variant, 10 ) || 0, qty: parseInt( v.qty, 10 ) || 1 };
+			if ( addons ) {
+				if ( ! addons.complete() ) { result.className = 'fw-shop-buy__result is-error'; result.textContent = addons.need; return; }
+				body.addons = addons.picks();
+			}
 			btn.disabled = true;
-			api( 'cart/add', { variant: parseInt( v.variant, 10 ) || 0, qty: parseInt( v.qty, 10 ) || 1 } ).then( function ( j ) {
+			api( 'cart/add', body ).then( function ( j ) {
 				btn.disabled = false;
 				setCount( j.count );
 				result.className = 'fw-shop-buy__result ' + ( j.ok ? 'is-ok' : 'is-error' );
@@ -190,12 +305,13 @@
 			} ).catch( function () { box.removeAttribute( 'aria-busy' ); } );
 		}
 		box.addEventListener( 'change', function ( e ) {
+			// Each line has a key: its variant, or "variant~picks" for one with add-ons.
 			var id = e.target.getAttribute && e.target.getAttribute( 'data-fw-shop-qty' );
-			if ( id ) { send( 'cart/set', { variant: parseInt( id, 10 ), qty: Math.max( 0, parseInt( e.target.value, 10 ) || 0 ) }, '[data-fw-shop-qty="' + id + '"]' ); }
+			if ( id ) { send( 'cart/set', { line: id, qty: Math.max( 0, parseInt( e.target.value, 10 ) || 0 ) }, '[data-fw-shop-qty="' + id + '"]' ); }
 		} );
 		box.addEventListener( 'click', function ( e ) {
 			var b = e.target.closest ? e.target.closest( '[data-fw-shop-remove]' ) : null;
-			if ( b ) { send( 'cart/set', { variant: parseInt( b.getAttribute( 'data-fw-shop-remove' ), 10 ), qty: 0 } ); }
+			if ( b ) { send( 'cart/set', { line: b.getAttribute( 'data-fw-shop-remove' ), qty: 0 } ); }
 		} );
 		box.addEventListener( 'submit', function ( e ) {
 			if ( ! e.target.hasAttribute( 'data-fw-shop-coupon' ) ) { return; }

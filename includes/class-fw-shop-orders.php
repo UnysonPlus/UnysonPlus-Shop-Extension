@@ -58,7 +58,7 @@ class FW_Shop_Orders {
 	 * @param array $d     currency, subtotal, discount, shipping, tax, total, coupon, user_id, email, name,
 	 *                     phone, address { line1, line2, city, state, postcode, country },
 	 *                     shipping_method, shipping_label, gateway, method, note, meta
-	 * @param array $items [ { product_id, variant_id, name, variant, sku, type, qty, price, total, weight } ]
+	 * @param array $items [ { product_id, variant_id, name, variant, sku, type, qty, price, total, weight, addons? { text, picks } } ]
 	 *
 	 * @return int|WP_Error The order's id.
 	 */
@@ -112,6 +112,7 @@ class FW_Shop_Orders {
 				'price'      => (float) ( $i['price'] ?? 0 ),
 				'total'      => (float) ( $i['total'] ?? 0 ),
 				'weight'     => (float) ( $i['weight'] ?? 0 ),
+				'addons'     => ! empty( $i['addons']['picks'] ) ? wp_json_encode( $i['addons'] ) : null,
 			) );
 		}
 		self::log( $id, 'created', '' );
@@ -268,6 +269,8 @@ class FW_Shop_Orders {
 				foreach ( array( 'price', 'total', 'weight' ) as $k ) {
 					$items[ $i ][ $k ] = (float) $it[ $k ];
 				}
+				$a                     = json_decode( (string) ( $it['addons'] ?? '' ), true );
+				$items[ $i ]['addons'] = is_array( $a ) ? $a : array();
 			}
 			$row['items']      = (array) $items;
 			$row['needs_ship'] = (bool) array_filter( $row['items'], function ( $i ) {

@@ -182,3 +182,39 @@
 }
 
 .fw-shop-cart .screen-reader-text, .fw-shop-checkout .screen-reader-text, .fw-shop-buy .screen-reader-text { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Add-ons: groups of extras picked with the product (a bowl's toppings, a box of buns). */
+.fw-shop-addons { --fw-shop-accent: var(--color-primary, #0d6efd); margin: 0 0 16px; }
+.fw-shop-addon-group { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.fw-shop-addon-group legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 0; margin: 0 0 4px; font-weight: 700; }
+.fw-shop-addon-group__rule { font-weight: 400; font-size: .875em; opacity: .75; }
+.fw-shop-addon-group__count { min-height: 1.4em; margin: 0 0 8px; font-size: .875em; }
+.fw-shop-addon-group.is-full .fw-shop-addon-group__count { color: #0a5c2b; font-weight: 600; }
+.fw-shop-addon-group__choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.fw-shop-addon { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(127, 127, 127, .45); border-radius: 6px; cursor: pointer; box-sizing: border-box; }
+.fw-shop-addon > input[type="radio"], .fw-shop-addon > input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--fw-shop-accent); }
+.fw-shop-addon:has(> input:checked), .fw-shop-addon.is-picked { border-color: var(--fw-shop-accent); box-shadow: 0 0 0 1px var(--fw-shop-accent); }
+.fw-shop-addon:has(> input:focus-visible) { outline: 2px solid var(--focus-color, var(--fw-shop-accent)); outline-offset: 2px; }
+.fw-shop-addon:has(> input:disabled) { cursor: not-allowed; }
+.fw-shop-addon.is-out { opacity: .55; }
+.fw-shop-addon__img { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+.fw-shop-addon__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.fw-shop-addon__label { font-weight: 600; }
+.fw-shop-addon__price, .fw-shop-addon__out { font-size: .875em; opacity: .8; }
+.fw-shop-addon__out { color: #a61b1b; opacity: 1; }
+/* Picked more than once: a card with a counter. */
+.fw-shop-addon-group--count .fw-shop-addon-group__choices { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.fw-shop-addon--count { flex-direction: column; align-items: stretch; cursor: default; padding: 10px; }
+.fw-shop-addon--count .fw-shop-addon__img { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.fw-shop-addon__stepper { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
+.fw-shop-addon__stepper button { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(127, 127, 127, .45); border-radius: 50%; background: transparent; color: inherit; font: inherit; font-size: 1.15em; line-height: 1; cursor: pointer; }
+.fw-shop-addon__stepper button:not(:disabled):hover { border-color: var(--fw-shop-accent); }
+.fw-shop-addon__stepper button:disabled { opacity: .35; cursor: not-allowed; }
+.fw-shop-addon__stepper input { width: 3em; padding: 4px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.fw-shop-addon__stepper input::-webkit-inner-spin-button, .fw-shop-addon__stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fw-shop-addons__total { min-height: 1.5em; margin: 0; font-weight: 700; }
+.fw-shop-addons__total.is-error { color: #a61b1b; font-weight: 400; }
+/* What was picked, under a line's name in the cart, checkout, order and emails. */
+.fw-shop-addons-list { margin: 4px 0 0; padding: 0; list-style: none; font-size: .875em; opacity: .85; }
+.fw-shop-addons-list li { margin: 0; }
+.fw-shop-addons-list__group { font-weight: 600; }

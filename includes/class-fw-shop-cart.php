@@ -5,7 +5,10 @@
 /**
  * The cart.
  *
- * A cart is a row in fw_shop_carts: a list of { variant_id, qty } and a coupon code. A guest's
+ * A cart is a row in fw_shop_carts: its lines and a coupon code. A line is stored under a key:
+ * the variant id for a plain line ({ "12": 2 }), or "<variant>~<fingerprint>" for a line with
+ * add-ons ({ "12~3fa9c1d0e2": { "v": 12, "q": 1, "a": { group: { choice: n } } } }), so two bowls
+ * with different fillings are two lines. A guest's
  * cart is found again by a cookie; a logged-in customer's by their account, so it follows them
  * to another device. A guest who logs in keeps what was in their cart: the two are joined.
  *
@@ -84,22 +87,47 @@ class FW_Shop_Cart {
 			return null;
 		}
 		$items        = json_decode( (string) $row['items'], true );
+		// The stored form; clean_items() reads it.
 		$row['items'] = self::clean_items( is_array( $items ) ? $items : array() );
 		$row['id']    = (int) $row['id'];
 		return $row;
 	}
 
-	/** { variant_id => qty }, positive whole numbers only. */
+	/**
+	 * The stored lines, read: line key => { v: variant id, q: qty, a: picks }.
+	 */
 	private static function clean_items( array $items ) {
 		$out = array();
-		foreach ( $items as $vid => $qty ) {
-			$vid = (int) $vid;
-			$qty = (int) $qty;
+		foreach ( $items as $key => $val ) {
+			if ( is_array( $val ) ) {
+				$vid   = (int) ( $val['v'] ?? 0 );
+				$qty   = (int) ( $val['q'] ?? 0 );
+				$picks = class_exists( 'FW_Shop_Addons' ) ? FW_Shop_Addons::picks( $val['a'] ?? array() ) : array();
+			} else {
+				$vid   = (int) $key;
+				$qty   = (int) $val;
+				$picks = array();
+			}
 			if ( $vid > 0 && $qty > 0 ) {
-				$out[ $vid ] = min( 9999, $qty );
+				$out[ self::line_key( $vid, $picks ) ] = array( 'v' => $vid, 'q' => min( 9999, $qty ), 'a' => $picks );
 			}
 		}
 		return $out;
+	}
+
+	/** @return string The key of a line: the variant id, with the picks' fingerprint when it has add-ons. */
+	public static function line_key( $variant_id, array $picks = array() ) {
+		$f = $picks ? FW_Shop_Addons::fingerprint( $picks ) : '';
+		return (string) (int) $variant_id . ( '' !== $f ? '~' . $f : '' );
+	}
+
+	/** The lines as they are stored (a plain line stays { "12": 2 }, as before add-ons). */
+	private static function stored( array $items ) {
+		$out = array();
+		foreach ( $items as $key => $l ) {
+			$out[ $key ] = $l['a'] ? array( 'v' => $l['v'], 'q' => $l['q'], 'a' => $l['a'] ) : $l['q'];
+		}
+		return (object) $out;
 	}
 
 	/**
@@ -140,8 +168,7 @@ class FW_Shop_Cart {
 		global $wpdb;
 		$t     = FW_Shop_Installer::table( 'carts' );
 		$row   = self::row();
-		$items = self::clean_items( $items );
-		$data  = array( 'items' => wp_json_encode( (object) $items ), 'updated_at' => current_time( 'mysql' ) );
+		$data  = array( 'items' => wp_json_encode( self::stored( $items ) ), 'updated_at' => current_time( 'mysql' ) );
 		if ( null !== $coupon ) {
 			$data['coupon'] = substr( (string) $coupon, 0, 60 );
 		}
@@ -182,10 +209,10 @@ class FW_Shop_Cart {
 			$wpdb->update( $t, array( 'user_id' => (int) $user->ID ), array( 'id' => $guest['id'] ) );
 		} else {
 			$items = $mine['items'];
-			foreach ( $guest['items'] as $vid => $qty ) {
-				$items[ $vid ] = max( (int) ( $items[ $vid ] ?? 0 ), $qty );
+			foreach ( $guest['items'] as $key => $l ) {
+				$items[ $key ] = isset( $items[ $key ] ) ? array_merge( $l, array( 'q' => max( $items[ $key ]['q'], $l['q'] ) ) ) : $l;
 			}
-			$wpdb->update( $t, array( 'items' => wp_json_encode( (object) $items ), 'coupon' => '' !== $mine['coupon'] ? $mine['coupon'] : $guest['coupon'], 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $mine['id'] ) );
+			$wpdb->update( $t, array( 'items' => wp_json_encode( self::stored( $items ) ), 'coupon' => '' !== $mine['coupon'] ? $mine['coupon'] : $guest['coupon'], 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $mine['id'] ) );
 			$wpdb->delete( $t, array( 'id' => $guest['id'] ) );
 		}
 		self::$row = null;
@@ -193,7 +220,7 @@ class FW_Shop_Cart {
 
 	/* ------------------------------------------------------------------ Changing it */
 
-	/** @return array variant_id => qty */
+	/** @return array line key => { v: variant id, q: qty, a: picks } */
 	public static function items() {
 		$row = self::row();
 		return $row ? $row['items'] : array();
@@ -202,42 +229,90 @@ class FW_Shop_Cart {
 	/**
 	 * Put something in the cart (on top of what is there).
 	 *
-	 * @param int $variant_id
-	 * @param int $qty
+	 * @param int   $variant_id
+	 * @param int   $qty
+	 * @param mixed $addons The add-ons picked: { group: { choice: n } } (FW_Shop_Addons::picks()).
 	 *
 	 * @return true|WP_Error
 	 */
-	public static function add( $variant_id, $qty = 1 ) {
+	public static function add( $variant_id, $qty = 1, $addons = array() ) {
+		$picks = FW_Shop_Addons::picks( $addons );
+		$key   = self::line_key( $variant_id, $picks );
 		$items = self::items();
-		return self::set( $variant_id, (int) ( $items[ (int) $variant_id ] ?? 0 ) + max( 1, (int) $qty ) );
+		return self::put( (int) $variant_id, $picks, (int) ( $items[ $key ]['q'] ?? 0 ) + max( 1, (int) $qty ) );
 	}
 
 	/**
-	 * Set how many of a variant are in the cart. 0 takes it out.
+	 * Set how many of a line are in the cart. 0 takes it out.
+	 *
+	 * @param int|string $line The line's key ("12", "12~3fa9c1d0e2"), or a variant id for its plain line.
+	 * @param int        $qty
 	 *
 	 * @return true|WP_Error
 	 */
-	public static function set( $variant_id, $qty ) {
-		$variant_id = (int) $variant_id;
-		$qty        = max( 0, (int) $qty );
-		$items      = self::items();
+	public static function set( $line, $qty ) {
+		$line  = preg_replace( '/[^0-9a-z~]/', '', strtolower( (string) $line ) );
+		$items = self::items();
+		$qty   = max( 0, (int) $qty );
 		if ( 0 === $qty ) {
-			unset( $items[ $variant_id ] );
+			unset( $items[ $line ] );
 			self::store( $items );
 			return true;
 		}
+		if ( isset( $items[ $line ] ) ) {
+			return self::put( $items[ $line ]['v'], $items[ $line ]['a'], $qty );
+		}
+		return self::put( (int) $line, array(), $qty );
+	}
+
+	/** Check a line and write it. @return true|WP_Error */
+	private static function put( $variant_id, array $picks, $qty ) {
 		$v = FW_Shop_Variants::get( $variant_id );
 		$p = $v ? FW_Shop_Products::get( $v['product_id'] ) : null;
 		if ( ! $v || ! $p || 'publish' !== $p['status'] || ! $v['enabled'] ) {
 			return new WP_Error( 'fw_shop_cart', __( 'Sorry, that is not available any more.', 'fw' ) );
 		}
+		// A product with groups of add-ons is checked even when none were picked: a group may be required.
+		if ( $picks || $p['addons'] ) {
+			$priced = FW_Shop_Addons::price( $p, $picks, $qty );
+			if ( is_wp_error( $priced ) ) {
+				return $priced;
+			}
+			$picks = $priced['picks'];
+		}
 		$ok = FW_Shop_Stock::can_buy( $v, $qty );
 		if ( is_wp_error( $ok ) ) {
 			return $ok;
 		}
-		$items[ $variant_id ] = $qty;
+		$items = self::items();
+		$items[ self::line_key( $variant_id, $picks ) ] = array( 'v' => (int) $variant_id, 'q' => (int) $qty, 'a' => $picks );
 		self::store( $items );
 		return true;
+	}
+
+	/**
+	 * What one line would cost, without putting it in the cart (the product page's total, the REST API).
+	 *
+	 * @return array|WP_Error { price (one, with its add-ons), total, addons: { text, picks } }
+	 */
+	public static function quote( $variant_id, $addons = array(), $qty = 1 ) {
+		$v = FW_Shop_Variants::get( $variant_id );
+		$p = $v ? FW_Shop_Products::get( $v['product_id'] ) : null;
+		if ( ! $v || ! $p || 'publish' !== $p['status'] || ! $v['enabled'] ) {
+			return new WP_Error( 'fw_shop_cart', __( 'Sorry, that is not available any more.', 'fw' ) );
+		}
+		foreach ( $p['variants'] as $pv ) {
+			if ( $pv['id'] === $v['id'] ) {
+				$v = $pv;
+			}
+		}
+		$qty    = max( 1, (int) $qty );
+		$priced = FW_Shop_Addons::price( $p, $addons, $qty );
+		if ( is_wp_error( $priced ) ) {
+			return $priced;
+		}
+		$one = FW_Shop_Settings::round( (float) $v['current'] + $priced['extra'] );
+		return array( 'price' => $one, 'total' => FW_Shop_Settings::round( $one * $qty ), 'addons' => FW_Shop_Addons::snapshot( $priced ) );
 	}
 
 	/** Empty the cart (after an order is placed). */
@@ -276,8 +351,8 @@ class FW_Shop_Cart {
 	 *
 	 * @param bool $fix Write corrections back (a removed product, a quantity above what is left).
 	 *
-	 * @return array { lines: [ { variant_id, product_id, name, variant, sku, type, qty, max, price,
-	 *               total, weight, url, image, terms[] } ], count, subtotal, weight,
+	 * @return array { lines: [ { key, variant_id, product_id, name, variant, sku, type, qty, max, price
+	 *               (with its add-ons), total, addons { text, picks }, weight, url, image, terms[] } ], count, subtotal, weight,
 	 *               needs_shipping, coupon, notices[] }
 	 */
 	public static function contents( $fix = true ) {
@@ -286,8 +361,10 @@ class FW_Shop_Cart {
 		$lines   = array();
 		$notices = array();
 		$kept    = array();
-		foreach ( $items as $vid => $qty ) {
-			$v = FW_Shop_Variants::get( $vid );
+		foreach ( $items as $key => $item ) {
+			$vid = $item['v'];
+			$qty = $item['q'];
+			$v   = FW_Shop_Variants::get( $vid );
 			$p = $v ? FW_Shop_Products::get( $v['product_id'] ) : null;
 			if ( ! $v || ! $p || 'publish' !== $p['status'] || ! $v['enabled'] ) {
 				$notices[] = __( 'Something in your cart is no longer available and was taken out.', 'fw' );
@@ -308,10 +385,24 @@ class FW_Shop_Cart {
 				$notices[] = sprintf( _n( 'Only %1$d of %2$s is left: your cart was changed.', 'Only %1$d of %2$s are left: your cart was changed.', $max, 'fw' ), $max, $p['title'] );
 				$qty       = $max;
 			}
-			$kept[ $vid ] = $qty;
+			// Add-ons: priced again now; a choice that sold out or was taken away takes the line out.
+			$addons = array();
+			$extra  = 0.0;
+			if ( $item['a'] || $p['addons'] ) {
+				$priced = FW_Shop_Addons::price( $p, $item['a'], $qty );
+				if ( is_wp_error( $priced ) ) {
+					$notices[] = sprintf( __( '%1$s was taken out of your cart: %2$s', 'fw' ), $p['title'], $priced->get_error_message() );
+					continue;
+				}
+				$addons = FW_Shop_Addons::snapshot( $priced );
+				$extra  = $priced['extra'];
+			}
+			$kept[ $key ] = array_merge( $item, array( 'q' => $qty ) );
+			$price        = FW_Shop_Settings::round( (float) $v['current'] + $extra );
 			$image        = $v['image_id'] ? $v['image_id'] : $p['image_id'];
 			$thumb        = $image ? wp_get_attachment_image_src( $image, 'thumbnail' ) : null;
 			$lines[]      = array(
+				'key'        => (string) $key,
 				'variant_id' => $v['id'],
 				'product_id' => $p['id'],
 				'name'       => $p['title'],
@@ -320,8 +411,9 @@ class FW_Shop_Cart {
 				'type'       => $p['type'],
 				'qty'        => $qty,
 				'max'        => $max,
-				'price'      => (float) $v['current'],
-				'total'      => FW_Shop_Settings::round( $v['current'] * $qty ),
+				'price'      => $price,
+				'total'      => FW_Shop_Settings::round( $price * $qty ),
+				'addons'     => $addons,
 				'weight'     => (float) ( null !== $v['weight'] ? $v['weight'] : ( '' !== $p['weight'] ? $p['weight'] : 0 ) ) * $qty,
 				'url'        => $p['url'],
 				'image'      => $thumb ? $thumb[0] : '',

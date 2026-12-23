@@ -297,9 +297,95 @@
 				.always( function () { input.value = ''; } );
 		} );
 
+
+		/* ---------------------------------------------------------------- Add-ons */
+		// Groups of extras. The whole list is kept as JSON in one hidden field; the server cleans it.
+		var $addons = $ed.find( '[data-addons]' ), $addonsJson = $ed.find( '[data-addons-json]' );
+		state.addons = state.addons || [];
+		state.stock  = state.stock || [];
+		function num( v ) { return Math.max( 0, parseInt( v, 10 ) || 0 ); }
+		function writeAddons() {
+			$addonsJson.val( JSON.stringify( state.addons.map( function ( g ) {
+				return { key: g.key || '', name: g.name || '', min: num( g.min ), max: num( g.max ), free: num( g.free ), repeat: g.repeat ? 1 : 0, choices: ( g.choices || [] ).map( function ( c ) {
+					return { key: c.key || '', label: c.label || '', price: c.price || '', image_id: num( c.image_id ), variant_id: num( c.variant_id ), off: c.off ? 1 : 0 };
+				} ) };
+			} ) ) );
+		}
+		function renderAddons() {
+			$addons.empty();
+			state.addons.forEach( function ( g, gi ) {
+				var id = 'fw-shop-ag-' + gi, html = '<div class="fw-shop-addon-edit" data-g="' + gi + '">';
+				html += '<div class="fw-shop-addon-edit__head">';
+				html += '<input type="text" class="regular-text" data-gf="name" value="' + esc( g.name ) + '" placeholder="' + esc( t.groupName ) + '" aria-label="' + esc( t.groupName ) + '">';
+				html += '<label>' + esc( t.min ) + ' <input type="number" min="0" class="small-text" data-gf="min" value="' + num( g.min ) + '"></label>';
+				html += '<label>' + esc( t.max ) + ' <input type="number" min="0" class="small-text" data-gf="max" value="' + num( g.max ) + '"></label>';
+				html += '<label>' + esc( t.free ) + ' <input type="number" min="0" class="small-text" data-gf="free" value="' + num( g.free ) + '"></label>';
+				html += '<label><input type="checkbox" data-gf="repeat"' + ( g.repeat ? ' checked' : '' ) + '> ' + esc( t.repeat ) + '</label>';
+				html += ( gi ? '<button type="button" class="button-link" data-group-up>' + esc( t.up ) + '</button>' : '' );
+				html += '<button type="button" class="button-link button-link-delete" data-remove-group>' + esc( t.removeGroup ) + '</button></div>';
+				html += '<div class="fw-shop-addon-choices-wrap"><table class="widefat fw-shop-addon-choices"><thead><tr><th scope="col">' + esc( t.choice ) + '</th><th scope="col">' + esc( t.extra ) + ' (' + esc( state.currency ) + ')</th><th scope="col">' + esc( t.picture ) + '</th><th scope="col">' + esc( t.stockFrom ) + '</th><th scope="col">' + esc( t.offToday ) + '</th><th scope="col"><span class="screen-reader-text">' + esc( t.remove ) + '</span></th></tr></thead><tbody>';
+				( g.choices || [] ).forEach( function ( c, ci ) {
+					var sel = '<select data-cf="variant_id" aria-label="' + esc( t.stockFrom ) + '"><option value="0">' + esc( t.noStock ) + '</option>';
+					state.stock.forEach( function ( v ) { sel += '<option value="' + v.id + '"' + ( String( v.id ) === String( c.variant_id ) ? ' selected' : '' ) + '>' + esc( v.label ) + '</option>'; } );
+					sel += '</select>';
+					html += '<tr data-c="' + ci + '"><td><input type="text" data-cf="label" value="' + esc( c.label ) + '" aria-label="' + esc( t.choice ) + '"></td>';
+					html += '<td><input type="text" class="small-text" inputmode="decimal" data-cf="price" value="' + esc( c.price ) + '" placeholder="0" aria-label="' + esc( t.extra ) + '"></td>';
+					html += '<td><button type="button" class="button fw-shop-addon-pic" data-pick-addon-image>' + ( c.image ? '<img src="' + esc( c.image ) + '" alt="">' : esc( t.choose ) ) + '</button>' + ( c.image_id ? ' <button type="button" class="button-link" data-clear-addon-image>' + esc( t.remove ) + '</button>' : '' ) + '</td>';
+					html += '<td>' + sel + '</td>';
+					html += '<td><input type="checkbox" data-cf="off"' + ( c.off ? ' checked' : '' ) + ' aria-label="' + esc( t.offToday ) + '"></td>';
+					html += '<td><button type="button" class="button-link button-link-delete" data-remove-choice>' + esc( t.remove ) + '</button></td></tr>';
+				} );
+				html += '</tbody></table></div><p><button type="button" class="button button-small" data-add-choice>' + esc( t.addChoice ) + '</button></p></div>';
+				$addons.append( html );
+			} );
+			writeAddons();
+		}
+		function where( el ) {
+			var $g = $( el ).closest( '[data-g]' ), $c = $( el ).closest( '[data-c]' );
+			var g = state.addons[ $g.data( 'g' ) ];
+			return { g: g, gi: $g.data( 'g' ), c: $c.length && g ? g.choices[ $c.data( 'c' ) ] : null, ci: $c.data( 'c' ) };
+		}
+		$addons.on( 'input change', '[data-gf], [data-cf]', function () {
+			var w = where( this ), f = $( this ).data( 'gf' ) || $( this ).data( 'cf' ), obj = $( this ).data( 'gf' ) ? w.g : w.c;
+			if ( ! obj ) { return; }
+			obj[ f ] = this.type === 'checkbox' ? this.checked : this.value;
+			writeAddons();
+		} );
+		$ed.on( 'click', '[data-add-group]', function () {
+			state.addons.push( { name: '', min: 0, max: 0, free: 0, repeat: false, choices: [ { label: '', price: '' } ] } );
+			renderAddons();
+			$addons.find( '[data-gf="name"]' ).last().trigger( 'focus' );
+		} );
+		$addons.on( 'click', '[data-remove-group]', function () { state.addons.splice( where( this ).gi, 1 ); renderAddons(); } );
+		$addons.on( 'click', '[data-group-up]', function () {
+			var i = where( this ).gi, g = state.addons.splice( i, 1 )[0];
+			state.addons.splice( i - 1, 0, g );
+			renderAddons();
+		} );
+		$addons.on( 'click', '[data-add-choice]', function () {
+			var w = where( this );
+			w.g.choices = w.g.choices || [];
+			w.g.choices.push( { label: '', price: '' } );
+			renderAddons();
+			$addons.find( '[data-g="' + w.gi + '"] [data-cf="label"]' ).last().trigger( 'focus' );
+		} );
+		$addons.on( 'click', '[data-remove-choice]', function () { var w = where( this ); w.g.choices.splice( w.ci, 1 ); renderAddons(); } );
+		$addons.on( 'click', '[data-clear-addon-image]', function () { var w = where( this ); w.c.image_id = 0; w.c.image = ''; renderAddons(); } );
+		$addons.on( 'click', '[data-pick-addon-image]', function () {
+			var w = where( this ), frame = wp.media( { title: t.choose, button: { text: t.use }, library: { type: 'image' }, multiple: false } );
+			frame.on( 'select', function () {
+				var a = frame.state().get( 'selection' ).first().toJSON();
+				w.c.image_id = a.id;
+				w.c.image = a.sizes && a.sizes.thumbnail ? a.sizes.thumbnail.url : a.url;
+				renderAddons();
+			} );
+			frame.open();
+		} );
+
 		renderOptions();
 		if ( ! state.variants.length ) { rebuildVariants(); } else { renderVariants(); }
 		renderGallery();
 		renderFiles();
+		renderAddons();
 	} );
 }( jQuery ) );

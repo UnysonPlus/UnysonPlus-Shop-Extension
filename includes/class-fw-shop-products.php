@@ -13,6 +13,7 @@
  *                     · manage_stock · low_stock ('' = the shop's level) · backorders no|notify|yes
  *                     · weight, length, width, height · sale_from, sale_to (Y-m-d) · price_hidden
  *                     · files [ { key, name, path|url } ], download_limit, download_days
+ *                     · addons [ groups of extras chosen with the product: FW_Shop_Addons ]
  *   its variants      FW_Shop_Variants (price, sale price, SKU, stock, image per combination)
  *
  *     $p  = FW_Shop_Products::get( $id );                 // everything, prices worked out for today
@@ -171,6 +172,7 @@ class FW_Shop_Products {
 			'files'          => array(),
 			'download_limit' => 0,
 			'download_days'  => 0,
+			'addons'         => array(),
 		);
 	}
 
@@ -239,6 +241,7 @@ class FW_Shop_Products {
 			'featured'    => (bool) $meta['featured'],
 			'variants'    => $variants,
 			'has_options' => (bool) $meta['options'] && count( $live ) > 0 && ( count( $live ) > 1 || (bool) $live[0]['attrs'] ),
+			'has_addons'  => (bool) $meta['addons'],
 			'price_min'   => $prices ? (float) min( $prices ) : 0.0,
 			'price_max'   => $prices ? (float) max( $prices ) : 0.0,
 			'on_sale'     => (bool) array_filter( wp_list_pluck( $live, 'on_sale' ) ),
@@ -550,6 +553,7 @@ class FW_Shop_Products {
 		}
 		$out['download_limit'] = max( 0, (int) ( $m['download_limit'] ?? 0 ) );
 		$out['download_days']  = max( 0, (int) ( $m['download_days'] ?? 0 ) );
+		$out['addons']         = FW_Shop_Addons::clean( $m['addons'] ?? array() );
 		return $out;
 	}
 

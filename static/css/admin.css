@@ -79,3 +79,14 @@
 .fw-shop-methods input.regular-text { width: 100%; max-width: 320px; }
 .fw-shop-methods td { vertical-align: middle; }
 @media (max-width: 960px) { .fw-shop-order-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Add-ons */
+.fw-shop-addon-edit { margin: 0 0 14px; padding: 12px; background: #f6f7f7; border-radius: 4px; }
+.fw-shop-addon-edit__head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 10px; }
+.fw-shop-addon-choices td, .fw-shop-addon-choices th { vertical-align: middle; }
+.fw-shop-addon-choices-wrap { overflow-x: auto; }
+.fw-shop-addon-choices { min-width: 760px; }
+.fw-shop-addon-choices input[data-cf="label"] { width: 100%; min-width: 140px; }
+.fw-shop-addon-choices input[data-cf="price"] { width: 80px; }
+.fw-shop-addon-choices select { width: 100%; min-width: 170px; max-width: 240px; }
+.fw-shop-addon-pic img { display: block; width: 32px; height: 32px; object-fit: cover; }
+.fw-shop-addon-pic { min-height: 36px; }
