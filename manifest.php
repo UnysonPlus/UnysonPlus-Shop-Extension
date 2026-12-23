@@ -14,10 +14,16 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
- * 
-
-
-1.0.4 - Product add-ons. Groups of extras a customer picks with a product, sold as ONE cart
+ * 1.0.5 - Starter Sites carry the shop. A Starter Site made from a site with products now
+ *         brings them along: products with their variants, prices, stock and pictures,
+ *         categories (a Products element's category is matched by its slug on the new site),
+ *         add-ons with their stock links and pictures, the shop settings with the template's
+ *         own cart and checkout pages, and the delivery zones when the site has none. Shop
+ *         and Payments are switched on; the shop's notification emails are left out. Undo
+ *         removes the products and categories and puts the settings back. Registered through
+ *         the Template Library's new fw_starter_site_parts filter (FW_Shop_Starter_Site).
+ *
+ * 1.0.4 - Product add-ons. Groups of extras a customer picks with a product, sold as ONE cart
  *         line: toppings for a bowl, flavours for a box of six. A group has its own rule
  *         (choose exactly N, at least, up to, or optional), can include its first picks in
  *         the price (the dearest picks are the free ones) and can let a choice be picked more
@@ -66,7 +72,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.4';
+$manifest['version']    = '1.0.5';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

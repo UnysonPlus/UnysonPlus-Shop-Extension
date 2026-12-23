@@ -56,6 +56,7 @@ class FW_Extension_Shop extends FW_Extension {
 		require_once $dir . 'class-fw-shop-pages.php';
 		require_once $dir . 'class-fw-shop-rest.php';
 		require_once $dir . 'class-fw-shop-import-export.php';
+		require_once $dir . 'class-fw-shop-starter-site.php';
 
 		FW_Shop_Installer::maybe_install();
 		FW_Shop_Products::init();
@@ -68,6 +69,7 @@ class FW_Extension_Shop extends FW_Extension {
 		FW_Shop_Render::init();
 		FW_Shop_Pages::init();
 		FW_Shop_Rest::init();
+		FW_Shop_Starter_Site::init();
 
 		if ( is_admin() ) {
 			require_once $dir . 'admin/class-fw-shop-admin.php';
