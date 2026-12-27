@@ -70,7 +70,9 @@
 .fw-shop-pf__floor { position: absolute; inset: 0; border-radius: 6px; background: linear-gradient(150deg, var(--fw-shop-pf-card-light), var(--fw-shop-pf-card)); box-shadow: 0 0 0 1px var(--fw-shop-pf-card-dark) inset; }
 .fw-shop-pf__slots { position: absolute; inset: 7%; display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); grid-template-rows: repeat(var(--rows, 2), 1fr); gap: 5%; transform-style: preserve-3d; }
 .fw-shop-pf__slot { position: relative; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(90, 110, 110, .2), transparent 70%); transform-style: preserve-3d; }
-.fw-shop-pf__slot img { position: absolute; left: 50%; bottom: 50%; width: 118%; max-width: none; height: auto; transform-origin: 50% 100%; transform: translateX(-50%) rotateX(-56deg); filter: drop-shadow(0 8px 6px rgba(60, 30, 15, .25)); }
+.fw-shop-pf__slot img { position: absolute; left: 50%; bottom: 50%; width: 118%; max-width: none; height: auto; transform-origin: 50% 100%; transform: translateX(-50%) rotateX(-56deg); filter: drop-shadow(0 8px 6px rgba(60, 30, 15, .25)); translate: 0 0 var(--fw-shop-pf-lift, 12px); transition: translate .4s ease; }
+/* The buns stand a little above the floor so their shadows are not cut at the tray line; they settle when the lid shuts, so none shows through it. */
+.fw-shop-pf__box.is-closed .fw-shop-pf__slot img { translate: none; }
 .fw-shop-pf__dot { position: absolute; inset: 20%; border-radius: 50%; background: var(--fw-shop-pf-accent); opacity: .5; }
 .fw-shop-pf__wall { position: absolute; background: var(--fw-shop-pf-card); backface-visibility: visible; }
 .fw-shop-pf__wall--f { left: 0; right: 0; bottom: 0; height: calc(var(--h, 40) * 1px); transform-origin: 50% 100%; transform: rotateX(90deg); background: linear-gradient(0deg, var(--fw-shop-pf-card-dark), var(--fw-shop-pf-card) 70%, var(--fw-shop-pf-card-light)); }

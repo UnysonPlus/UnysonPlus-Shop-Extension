@@ -125,8 +125,9 @@
 				var landed = slot.firstChild;
 				if ( landed && landed.animate ) {
 					landed.animate( [
-						{ transform: 'translateX(-50%) rotateX(-56deg) scale(1.12,.86)' },
-						{ transform: 'translateX(-50%) rotateX(-56deg)' }
+						// The squash uses scale on its own, so a theme's resting transform stays as it is.
+						{ scale: '1.12 .86 .86' },
+						{ scale: '1' }
 					], { duration: 380, easing: 'cubic-bezier(.2,1.6,.4,1)' } );
 				}
 			};
