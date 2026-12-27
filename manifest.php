@@ -14,6 +14,14 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.9 - Refunds from the order screen. A Refund panel picks the items and how many, the
+ *         delivery, and works out the amount (each item's share after the discount, plus tax
+ *         added on top), which can be changed. The money goes back through the payment
+ *         provider when it can, or is recorded when it was returned another way; the items can
+ *         go back into stock, a reason goes in the buyer's email and the history, and every
+ *         refund is listed on the order. A later cancel no longer restocks what a refund
+ *         already put back. New FW_Shop_Refunds (make, suggest, left, shipping_left).
+ *
  * 1.0.8 - Products in a row on phones. The Products element and Shop > Settings > The shop
  *         page get a 1-or-2 choice for phones (480px and narrower), capped at the wide-screen
  *         row. Two columns suit small products with short names; the card's title shrinks a
@@ -110,7 +118,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.8';
+$manifest['version']    = '1.0.9';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

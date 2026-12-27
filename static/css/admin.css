@@ -90,3 +90,8 @@
 .fw-shop-addon-choices select { width: 100%; min-width: 170px; max-width: 240px; }
 .fw-shop-addon-pic img { display: block; width: 32px; height: 32px; object-fit: cover; }
 .fw-shop-addon-pic { min-height: 36px; }
+
+.fw-shop-refunds { margin: 0 0 16px; padding: 0; list-style: none; }
+.fw-shop-refunds li { padding: 8px 0; border-bottom: 1px solid #f0f0f1; }
+.fw-shop-refund-form .fw-shop-table { margin-bottom: 12px; }
+.fw-shop-refund-form .fw-shop-table input[type=number] { width: 70px; }

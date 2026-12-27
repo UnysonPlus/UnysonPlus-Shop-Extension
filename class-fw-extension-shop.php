@@ -51,6 +51,7 @@ class FW_Extension_Shop extends FW_Extension {
 		require_once $dir . 'class-fw-shop-shipping.php';
 		require_once $dir . 'class-fw-shop-cart.php';
 		require_once $dir . 'class-fw-shop-checkout.php';
+		require_once $dir . 'class-fw-shop-refunds.php';
 		require_once $dir . 'class-fw-shop-emails.php';
 		require_once $dir . 'class-fw-shop-render.php';
 		require_once $dir . 'class-fw-shop-pages.php';

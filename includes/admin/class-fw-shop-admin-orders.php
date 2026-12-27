@@ -214,13 +214,13 @@ class FW_Shop_Admin_Orders {
 									echo $button( 'complete', __( 'Mark as completed', 'fw' ), 'button button-primary' );
 								}
 								if ( in_array( $st, array( 'on_hold', 'paid', 'packed' ), true ) ) {
-									echo $button( 'cancel', __( 'Cancel the order', 'fw' ), 'button-link button-link-delete', 'on_hold' === $st ? __( 'Cancel this order? Its items go back into stock.', 'fw' ) : __( 'Cancel this order? Its items go back into stock. The money is NOT returned by this: refund it in Payments.', 'fw' ) );
+									echo $button( 'cancel', __( 'Cancel the order', 'fw' ), 'button-link button-link-delete', 'on_hold' === $st ? __( 'Cancel this order? Its items go back into stock.', 'fw' ) : __( 'Cancel this order? Its items go back into stock. The money is NOT returned by this: refund it below.', 'fw' ) );
 								}
 								// phpcs:enable
 								?>
 							</p>
-							<?php if ( in_array( $st, array( 'paid', 'packed', 'shipped', 'completed' ), true ) && '' !== $pay && $o['total'] > $o['refunded'] ) : ?>
-								<p><a href="<?php echo esc_url( $pay ); ?>"><?php esc_html_e( 'Refund all or part of it in Payments', 'fw' ); ?></a></p>
+							<?php if ( FW_Shop_Refunds::can_refund( $o ) ) : ?>
+								<p><a href="#fw-shop-refund"><?php esc_html_e( 'Refund all or part of it', 'fw' ); ?></a></p>
 							<?php endif; ?>
 						</form>
 					</div>
@@ -259,6 +259,8 @@ class FW_Shop_Admin_Orders {
 							</tbody>
 						</table>
 					</div>
+
+					<?php self::refund_panel( $o ); ?>
 
 					<div class="fw-shop-panel">
 						<h2><?php esc_html_e( 'History', 'fw' ); ?></h2>
@@ -320,6 +322,114 @@ class FW_Shop_Admin_Orders {
 		<?php
 	}
 
+	/** The Refund panel: earlier refunds, then the form while money is left to give back. */
+	private static function refund_panel( array $o ) {
+		$past = (array) ( $o['meta']['refunds'] ?? array() );
+		$can  = FW_Shop_Refunds::can_refund( $o );
+		if ( ! $past && ! $can ) {
+			return;
+		}
+		$m     = function ( $n ) use ( $o ) {
+			return esc_html( FW_Shop_Settings::money( $n, $o['currency'] ) );
+		};
+		$done  = FW_Shop_Refunds::refunded_qty( $o );
+		$left  = FW_Shop_Refunds::left( $o );
+		$ship  = FW_Shop_Refunds::shipping_left( $o );
+		$by    = FW_Shop_Refunds::online_by( $o );
+		$dec   = FW_Shop_Settings::decimals( $o['currency'] );
+		$money = array(
+			'subtotal' => $o['subtotal'],
+			'discount' => $o['discount'],
+			'shipping' => $o['shipping'],
+			'tax'      => empty( $o['meta']['tax_included'] ) ? $o['tax'] : 0,
+			'left'     => $left,
+			'decimals' => $dec,
+		);
+		?>
+		<div class="fw-shop-panel" id="fw-shop-refund">
+			<h2><?php esc_html_e( 'Refund', 'fw' ); ?></h2>
+			<?php if ( $past ) : ?>
+				<ul class="fw-shop-refunds">
+					<?php foreach ( array_reverse( $past ) as $r ) : ?>
+						<?php $who = ! empty( $r['by'] ) ? get_userdata( (int) $r['by'] ) : null; ?>
+						<li><strong><?php echo $m( $r['amount'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></strong>
+							<?php $what = FW_Shop_Refunds::describe( $o, (array) $r['items'], (float) $r['shipping'] ); ?>
+							<?php echo '' !== $what ? ' · ' . esc_html( $what ) : ''; ?>
+							<?php echo '' !== (string) $r['reason'] ? '<br>' . esc_html( $r['reason'] ) : ''; ?>
+							<br><span class="description"><?php echo self::when( $r['at'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo $who ? ' · ' . esc_html( $who->display_name ) : ''; ?> · <?php echo esc_html( 'online' === $r['how'] ? __( 'sent back through the payment provider', 'fw' ) : __( 'recorded (sent back another way)', 'fw' ) ); ?><?php echo ! empty( $r['restock'] ) ? ' · ' . esc_html__( 'put back in stock', 'fw' ) : ''; ?></span></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+			<?php if ( $can ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fw-shop-refund-form" data-money="<?php echo esc_attr( wp_json_encode( $money ) ); ?>">
+					<input type="hidden" name="action" value="fw_shop_order">
+					<input type="hidden" name="order" value="<?php echo (int) $o['id']; ?>">
+					<?php wp_nonce_field( 'fw_shop_order_' . $o['id'] ); ?>
+					<table class="widefat fw-shop-table">
+						<thead><tr><th><?php esc_html_e( 'Product', 'fw' ); ?></th><th class="fw-shop-num"><?php esc_html_e( 'Bought', 'fw' ); ?></th><th class="fw-shop-num"><?php esc_html_e( 'Refunded', 'fw' ); ?></th><th class="fw-shop-num"><?php esc_html_e( 'Refund now', 'fw' ); ?></th></tr></thead>
+						<tbody>
+							<?php foreach ( $o['items'] as $i ) : ?>
+								<?php $max = max( 0, $i['qty'] - (int) ( $done[ $i['id'] ] ?? 0 ) ); ?>
+								<tr>
+									<td><label for="fw-shop-rq-<?php echo (int) $i['id']; ?>"><?php echo esc_html( $i['name'] . ( '' !== $i['variant'] ? ' (' . $i['variant'] . ')' : '' ) ); ?></label></td>
+									<td class="fw-shop-num"><?php echo (int) $i['qty']; ?></td>
+									<td class="fw-shop-num"><?php echo (int) ( $done[ $i['id'] ] ?? 0 ); ?></td>
+									<td class="fw-shop-num"><input id="fw-shop-rq-<?php echo (int) $i['id']; ?>" type="number" class="small-text" name="refund_items[<?php echo (int) $i['id']; ?>]" value="0" min="0" max="<?php echo (int) $max; ?>" data-each="<?php echo esc_attr( $i['qty'] > 0 ? $i['total'] / $i['qty'] : 0 ); ?>"<?php disabled( 0, $max ); ?>></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+					<?php if ( $ship > 0 ) : ?>
+						<p><label><input type="checkbox" name="refund_shipping" value="1" data-ship="<?php echo esc_attr( $ship ); ?>"> <?php echo esc_html( sprintf( __( 'Refund the delivery too (%s)', 'fw' ), FW_Shop_Settings::money( $ship, $o['currency'] ) ) ); ?></label></p>
+					<?php endif; ?>
+					<?php if ( $o['stock_taken'] ) : ?>
+						<p><label><input type="checkbox" name="refund_restock" value="1"<?php checked( in_array( $o['status'], array( 'paid', 'packed' ), true ) ); ?>> <?php esc_html_e( 'Put these items back in stock', 'fw' ); ?></label><br>
+						<span class="description"><?php esc_html_e( 'Only when they are coming back (not sent yet, or returned in a state to sell again).', 'fw' ); ?></span></p>
+					<?php endif; ?>
+					<p><label for="fw-shop-refund-amount"><?php esc_html_e( 'Amount to refund', 'fw' ); ?></label><br>
+						<input id="fw-shop-refund-amount" type="number" name="refund_amount" class="regular-text fw-shop-refund-amount" min="0" max="<?php echo esc_attr( $left ); ?>" step="<?php echo esc_attr( $dec ? '0.01' : '1' ); ?>" value="" placeholder="0"><br>
+						<span class="description"><?php echo esc_html( sprintf( __( 'Worked out from what you pick, and you can change it. Up to %s.', 'fw' ), FW_Shop_Settings::money( $left, $o['currency'] ) ) ); ?></span></p>
+					<p><label for="fw-shop-refund-reason"><?php esc_html_e( 'Reason (in the buyer\'s email and the history)', 'fw' ); ?></label><br>
+						<input id="fw-shop-refund-reason" type="text" name="refund_reason" class="regular-text" maxlength="190"></p>
+					<?php if ( '' !== $by ) : ?>
+						<fieldset><legend class="screen-reader-text"><?php esc_html_e( 'How the money goes back', 'fw' ); ?></legend>
+							<p><label><input type="radio" name="refund_online" value="1" checked> <?php echo esc_html( sprintf( __( 'Send it back through %s now', 'fw' ), $by ) ); ?></label><br>
+							<label><input type="radio" name="refund_online" value="0"> <?php esc_html_e( 'Only record it: I already sent the money back another way', 'fw' ); ?></label></p>
+						</fieldset>
+					<?php else : ?>
+						<input type="hidden" name="refund_online" value="0">
+						<p class="description"><?php esc_html_e( 'This payment cannot be returned from the site. Send the money back yourself (a bank transfer, cash), then record it here.', 'fw' ); ?></p>
+					<?php endif; ?>
+					<p><button class="button button-primary" name="do" value="refund" onclick="return confirm('<?php echo esc_js( __( 'Refund this amount? It cannot be undone.', 'fw' ) ); ?>');"><?php echo esc_html( '' !== $by ? __( 'Refund', 'fw' ) : __( 'Record the refund', 'fw' ) ); ?></button></p>
+				</form>
+				<script>
+				( function () {
+					var f = document.querySelector( '.fw-shop-refund-form' );
+					if ( ! f ) { return; }
+					var d = JSON.parse( f.getAttribute( 'data-money' ) ), amt = f.querySelector( '.fw-shop-refund-amount' );
+					function calc() {
+						var goods = 0, ship = 0;
+						f.querySelectorAll( 'input[data-each]' ).forEach( function ( i ) {
+							var n = Math.min( Math.max( parseInt( i.value, 10 ) || 0, 0 ), parseInt( i.max, 10 ) || 0 );
+							goods += n * parseFloat( i.getAttribute( 'data-each' ) );
+						} );
+						if ( d.subtotal > 0 && d.discount > 0 ) { goods *= Math.max( 0, d.subtotal - d.discount ) / d.subtotal; }
+						var s = f.querySelector( 'input[data-ship]' );
+						if ( s && s.checked ) { ship = parseFloat( s.getAttribute( 'data-ship' ) ); }
+						var a = goods + ship, base = d.subtotal - d.discount + d.shipping;
+						if ( d.tax > 0 && base > 0 ) { a += d.tax * a / base; }
+						a = Math.min( d.left, a );
+						amt.value = a > 0 ? a.toFixed( d.decimals ) : '';
+					}
+					f.addEventListener( 'input', function ( e ) { if ( e.target !== amt && e.target.name !== 'refund_reason' ) { calc(); } } );
+					f.addEventListener( 'change', function ( e ) { if ( e.target.matches( 'input[data-ship]' ) ) { calc(); } } );
+				}() );
+				</script>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
 	/** @internal */
 	public static function _order_action() {
 		self::allowed();
@@ -342,6 +452,21 @@ class FW_Shop_Admin_Orders {
 					$ok  = true;
 					$msg = __( 'Note added.', 'fw' );
 				}
+				break;
+			case 'refund':
+				$r = FW_Shop_Refunds::make( $id, array(
+					'items'    => isset( $_POST['refund_items'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['refund_items'] ) ) : array(),
+					'shipping' => ! empty( $_POST['refund_shipping'] ),
+					'amount'   => isset( $_POST['refund_amount'] ) && '' !== trim( (string) wp_unslash( $_POST['refund_amount'] ) ) ? (float) wp_unslash( $_POST['refund_amount'] ) : null,
+					'restock'  => ! empty( $_POST['refund_restock'] ),
+					'reason'   => isset( $_POST['refund_reason'] ) ? sanitize_text_field( wp_unslash( $_POST['refund_reason'] ) ) : '',
+					'online'   => ! empty( $_POST['refund_online'] ),
+				) );
+				if ( is_wp_error( $r ) ) {
+					self::back( self::PAGE, $r->get_error_message(), $to, true );
+				}
+				$ok  = true;
+				$msg = __( 'Refunded. The buyer was emailed.', 'fw' );
 				break;
 			case 'tracking':
 				FW_Shop_Orders::update( $id, array( 'tracking' => (string) $tracking ) );
@@ -384,7 +509,7 @@ class FW_Shop_Admin_Orders {
 				FW_Shop_Orders::move( $id, array( 'pending', 'on_hold', 'paid', 'packed' ), 'cancelled', 'Cancelled by hand.' );
 				$now = FW_Shop_Orders::get( $id, false );
 				$ok  = $now && 'cancelled' === $now['status'];
-				$msg = in_array( $o['status'], array( 'paid', 'packed' ), true ) ? __( 'Order cancelled and its items put back in stock. Remember to refund the payment.', 'fw' ) : __( 'Order cancelled.', 'fw' );
+				$msg = in_array( $o['status'], array( 'paid', 'packed' ), true ) ? __( 'Order cancelled and its items put back in stock. Remember to refund the payment (Refund, on this screen).', 'fw' ) : __( 'Order cancelled.', 'fw' );
 				break;
 		}
 		self::back( self::PAGE, $ok ? $msg : __( 'Nothing was changed: the order is not in a state that allows that.', 'fw' ), $to, ! $ok );

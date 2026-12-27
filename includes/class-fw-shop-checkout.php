@@ -331,7 +331,16 @@ class FW_Shop_Checkout {
 		if ( ! $wpdb->query( $wpdb->prepare( "UPDATE {$t} SET stock_taken = 0 WHERE id = %d AND stock_taken = 1", $order['id'] ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL
 			return;
 		}
-		foreach ( FW_Shop_Addons::stock_needs( $order['items'] ) as $vid => $qty ) {
+		// What a refund already put back stays out of this count.
+		$done  = FW_Shop_Refunds::restocked_qty( $order );
+		$items = array();
+		foreach ( $order['items'] as $i ) {
+			$i['qty'] -= min( $i['qty'], (int) ( $done[ $i['id'] ] ?? 0 ) );
+			if ( $i['qty'] > 0 ) {
+				$items[] = $i;
+			}
+		}
+		foreach ( FW_Shop_Addons::stock_needs( $items ) as $vid => $qty ) {
 			$v = FW_Shop_Variants::get( $vid );
 			if ( $v && ! empty( FW_Shop_Products::meta( $v['product_id'] )['manage_stock'] ) ) {
 				FW_Shop_Stock::change( $vid, $qty, 'refund', '', $order['number'] );
@@ -443,24 +452,7 @@ class FW_Shop_Checkout {
 		if ( ! $order ) {
 			return;
 		}
-		FW_Shop_Orders::update( $order['id'], array( 'refunded' => (float) $charge['refunded'] ) );
-		FW_Shop_Orders::log( $order['id'], 'refund', FW_Shop_Settings::money( $amount, $order['currency'] ) );
-		if ( 'refunded' === $charge['status'] ) {
-			if ( FW_Shop_Orders::move( $order['id'], FW_Shop_Orders::paid_statuses(), 'refunded', 'Refunded in full.' ) ) {
-				foreach ( $order['items'] as $i ) {
-					if ( '' !== $i['download_token'] ) {
-						FW_Shop_Files::revoke( $i['download_token'] );
-					}
-				}
-			}
-		}
-		/**
-		 * Fires after money was given back on an order.
-		 *
-		 * @param array $order
-		 * @param float $amount
-		 */
-		do_action( 'unysonplus_shop_order_refund', FW_Shop_Orders::get( $order['id'] ), (float) $amount );
+		FW_Shop_Refunds::applied( $order, (float) $charge['refunded'], (float) $amount, 'refunded' === $charge['status'] );
 	}
 
 	/**

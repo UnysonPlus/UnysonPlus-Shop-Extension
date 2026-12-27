@@ -94,6 +94,12 @@ class FW_Shop_Emails {
 			return;
 		}
 		$body = '<p>' . esc_html( sprintf( __( 'Hello %1$s. We have returned %2$s to you for this order. It can take a few days to show on your statement.', 'fw' ), $order['name'], FW_Shop_Settings::money( $amount, $order['currency'] ) ) ) . '</p>';
+		$now  = class_exists( 'FW_Shop_Refunds' ) ? FW_Shop_Refunds::$current : null;
+		if ( $now ) {
+			$what = FW_Shop_Refunds::describe( $order, $now['items'], $now['shipping'] );
+			$body .= '' !== $what ? '<p>' . esc_html( sprintf( __( 'For: %s.', 'fw' ), $what ) ) . '</p>' : '';
+			$body .= '' !== $now['reason'] ? '<p>' . esc_html( sprintf( __( 'Reason: %s', 'fw' ), $now['reason'] ) ) . '</p>' : '';
+		}
 		self::to_buyer( 'refunded', $order, sprintf( __( 'A refund for order %s', 'fw' ), $order['number'] ), $body );
 	}
 
