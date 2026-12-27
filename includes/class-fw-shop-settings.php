@@ -55,6 +55,7 @@ class FW_Shop_Settings {
 			'size_unit'       => 'cm',
 			'per_page'        => 12,
 			'columns'         => 3,
+			'phone_columns'   => 1,
 			'low_stock'       => 3,
 			'low_stock_email' => '',
 			'hold_minutes'    => 30,
@@ -153,7 +154,7 @@ class FW_Shop_Settings {
 				$out[ $k ] = implode( ', ', array_filter( array_map( 'sanitize_email', preg_split( '/[\s,;]+/', (string) $v[ $k ] ) ) ) );
 			}
 		}
-		foreach ( array( 'per_page' => array( 1, 100 ), 'columns' => array( 1, 6 ), 'low_stock' => array( 0, 100000 ), 'hold_minutes' => array( 5, 1440 ) ) as $k => $range ) {
+		foreach ( array( 'per_page' => array( 1, 100 ), 'columns' => array( 1, 6 ), 'phone_columns' => array( 1, 2 ), 'low_stock' => array( 0, 100000 ), 'hold_minutes' => array( 5, 1440 ) ) as $k => $range ) {
 			if ( isset( $v[ $k ] ) && is_numeric( $v[ $k ] ) ) {
 				$out[ $k ] = max( $range[0], min( $range[1], (int) $v[ $k ] ) );
 			}

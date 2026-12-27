@@ -37,7 +37,7 @@ echo '<div class="fw-shop-archive">';
 echo FW_Shop_Render::category_links(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in the renderer
 
 if ( have_posts() ) {
-	echo FW_Shop_Render::grid_open( FW_Shop_Settings::get( 'columns' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo FW_Shop_Render::grid_open( FW_Shop_Settings::get( 'columns' ), FW_Shop_Settings::get( 'phone_columns' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	while ( have_posts() ) {
 		the_post();
 		$fw_shop_product = FW_Shop_Products::get( get_the_ID() );

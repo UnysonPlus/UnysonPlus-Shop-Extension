@@ -33,6 +33,7 @@ $fw_shop_grid = FW_Shop_Render::grid( array(
 	'orderby'       => (string) $fw_shop_att( 'orderby', 'menu' ),
 	'pagination'    => $fw_shop_on( 'pagination', 'no' ),
 	'columns'       => (int) $fw_shop_att( 'columns', 3 ),
+	'phone_columns' => (int) $fw_shop_att( 'phone_columns', 1 ),
 	'heading_tag'   => (string) $fw_shop_att( 'heading_tag', 'h3' ),
 	'show_price'    => $fw_shop_on( 'show_price', 'yes' ),
 	'show_category' => $fw_shop_on( 'show_category', 'no' ),

@@ -627,6 +627,11 @@ class FW_Shop_Admin {
 							<td><?php echo $text( 'columns', 'small-text', 'number', 'min="1" max="6"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
 						</tr>
 						<tr>
+							<th scope="row"><label for="fw-shop-phone_columns"><?php esc_html_e( 'Products in a row on phones', 'fw' ); ?></label></th>
+							<td><?php echo $select( 'phone_columns', array( '1' => '1', '2' => '2' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+								<p class="description"><?php esc_html_e( 'Two suits small products with short names; one gives each photo the full width.', 'fw' ); ?></p></td>
+						</tr>
+						<tr>
 							<th scope="row"><label for="fw-shop-per_page"><?php esc_html_e( 'Products on a page', 'fw' ); ?></label></th>
 							<td><?php echo $text( 'per_page', 'small-text', 'number', 'min="1" max="100"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
 						</tr>

@@ -77,10 +77,17 @@ $options = array(
 
 			'columns' => array(
 				'label'   => __( 'Products in a row', 'fw' ),
-				'desc'    => __( 'On a wide screen. Tablets show at most two, phones one.', 'fw' ),
+				'desc'    => __( 'On a wide screen. Tablets show at most two.', 'fw' ),
 				'type'    => 'select',
 				'value'   => '3',
 				'choices' => array( '1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6' ),
+			),
+			'phone_columns' => array(
+				'label'   => __( 'Products in a row on phones', 'fw' ),
+				'desc'    => __( 'Two suits small products with short names; one gives each photo the full width. Never more than the row above.', 'fw' ),
+				'type'    => 'select',
+				'value'   => '1',
+				'choices' => array( '1' => '1', '2' => '2' ),
 			),
 			'heading_tag' => array(
 				'label'   => __( 'Heading tag of a product name', 'fw' ),

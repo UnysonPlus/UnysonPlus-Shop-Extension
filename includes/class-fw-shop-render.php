@@ -245,17 +245,20 @@ class FW_Shop_Render {
 	 * The opening tag of a grid of cards.
 	 *
 	 * @param int $columns 1-6
+	 * @param int $phone   Products in a row on a phone: 1 or 2, never more than $columns.
 	 *
 	 * @return string
 	 */
-	public static function grid_open( $columns ) {
-		return '<div class="fw-shop-grid" style="--fw-shop-cols:' . max( 1, min( 6, (int) $columns ) ) . '">';
+	public static function grid_open( $columns, $phone = 1 ) {
+		$cols  = max( 1, min( 6, (int) $columns ) );
+		$phone = max( 1, min( 2, $cols, (int) $phone ) );
+		return '<div class="fw-shop-grid' . ( 2 === $phone ? ' fw-shop-grid--phone-2' : '' ) . '" style="--fw-shop-cols:' . $cols . '">';
 	}
 
 	/**
 	 * A grid of products from a query of its own.
 	 *
-	 * @param array $args Everything FW_Shop_Products::query() takes, plus columns, pagination (bool)
+	 * @param array $args Everything FW_Shop_Products::query() takes, plus columns, phone_columns (1|2), pagination (bool)
 	 *                    and the card() arguments.
 	 *
 	 * @return string '' when nothing matches.
@@ -267,7 +270,7 @@ class FW_Shop_Render {
 			return '';
 		}
 		self::assets();
-		$html = self::grid_open( $args['columns'] ?? FW_Shop_Settings::get( 'columns' ) );
+		$html = self::grid_open( $args['columns'] ?? FW_Shop_Settings::get( 'columns' ), $args['phone_columns'] ?? FW_Shop_Settings::get( 'phone_columns' ) );
 		foreach ( $q->posts as $post ) {
 			$p     = FW_Shop_Products::get( $post->ID );
 			$html .= $p ? self::card( $p, $args ) : '';

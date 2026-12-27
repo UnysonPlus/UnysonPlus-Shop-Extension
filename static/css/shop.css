@@ -1,7 +1,7 @@
 /* Shop: cards, the grid, the product page. Colours come from the theme's own variables. */
 .fw-shop-grid { display: grid; grid-template-columns: repeat(var(--fw-shop-cols, 3), minmax(0, 1fr)); gap: 32px 24px; margin: 0 0 32px; padding: 0; }
 @media (max-width: 900px) { .fw-shop-grid { grid-template-columns: repeat(min(var(--fw-shop-cols, 3), 2), minmax(0, 1fr)); gap: 24px 16px; } }
-@media (max-width: 480px) { .fw-shop-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .fw-shop-grid { grid-template-columns: minmax(0, 1fr); } .fw-shop-grid--phone-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .fw-shop-grid--phone-2 .fw-shop-card__title { font-size: 1em; } .fw-shop-grid--phone-2 .fw-shop-card__add { padding-left: 8px; padding-right: 8px; white-space: normal; } }
 
 .fw-shop-card { display: flex; flex-direction: column; min-width: 0; }
 .fw-shop-card__media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--fw-shop-radius, 8px); background: rgba(127, 127, 127, .1); }

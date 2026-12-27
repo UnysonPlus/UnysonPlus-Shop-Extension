@@ -14,6 +14,12 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.8 - Products in a row on phones. The Products element and Shop > Settings > The shop
+ *         page get a 1-or-2 choice for phones (480px and narrower), capped at the wide-screen
+ *         row. Two columns suit small products with short names; the card's title shrinks a
+ *         little and its button text may wrap. FW_Shop_Render::grid_open() takes it as a
+ *         second argument, grid() as phone_columns.
+ *
  * 1.0.7 - Add to cart on the Products element's cards. A new "Add to cart button" setting (off by
  *         default) puts Add to cart on each card whose product has nothing to choose: one goes in the
  *         cart without leaving the page, the button reads Added and the header's cart counts up. Products
@@ -104,7 +110,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.7';
+$manifest['version']    = '1.0.8';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 
