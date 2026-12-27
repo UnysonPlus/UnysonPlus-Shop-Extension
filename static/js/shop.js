@@ -141,7 +141,8 @@
 	}
 	function setCount( n ) {
 		if ( typeof n === 'undefined' ) { return; }
-		document.querySelectorAll( '[data-fw-shop-count]' ).forEach( function ( el ) { el.textContent = n; } );
+		document.querySelectorAll( '[data-fw-shop-count]' ).forEach( function ( el ) { el.textContent = n; el.setAttribute( 'data-n', n ); } );
+		document.dispatchEvent( new CustomEvent( 'fw-shop-cart-changed', { detail: { count: n } } ) );
 	}
 	// A form as an object; "address[city]" becomes { address: { city } }.
 	function values( form ) {
@@ -327,22 +328,34 @@
 		var cfg = window.fwShop || {};
 		var choices = form.querySelector( '[data-fw-shop-choices]' ), summary = form.querySelector( '[data-fw-shop-summary]' );
 		var result = form.querySelector( '.fw-shop-checkout__result' ), btn = form.querySelector( '.fw-shop-checkout__pay' );
-		var asked = 0;
+		var asked = 0, dirty = false, typing = 0, pending = null;
 
 		function requote() {
 			var v = values( form ), mine = ++asked;
+			dirty = false;
+			clearTimeout( typing );
 			form.setAttribute( 'aria-busy', 'true' );
-			api( 'checkout/quote', { address: v.address || {}, shipping_method: v.shipping_method || '', payment: v.payment || '', email: v.email || '' } ).then( function ( j ) {
+			var done = function () { if ( mine === asked ) { pending = null; } };
+			pending = api( 'checkout/quote', { address: v.address || {}, shipping_method: v.shipping_method || '', payment: v.payment || '', email: v.email || '' } ).then( function ( j ) {
 				if ( mine !== asked ) { return; } // a newer answer is on its way
 				form.removeAttribute( 'aria-busy' );
 				if ( j.reload ) { window.location.reload(); return; }
 				if ( typeof j.choices === 'string' ) { choices.innerHTML = j.choices; }
 				if ( typeof j.summary === 'string' ) { summary.innerHTML = j.summary; }
 				setCount( j.count );
-			} ).catch( function () { form.removeAttribute( 'aria-busy' ); } );
+			} ).catch( function () { form.removeAttribute( 'aria-busy' ); } ).then( done );
+			return pending;
 		}
 		form.addEventListener( 'change', function ( e ) {
 			if ( e.target.hasAttribute && e.target.hasAttribute( 'data-fw-shop-requote' ) ) { requote(); }
+		} );
+		// Typing a postcode changes the delivery choices before the field is left: price it as it is typed,
+		// so "Place order" pressed straight after typing does not send a choice for the old address.
+		form.addEventListener( 'input', function ( e ) {
+			if ( ! ( e.target.hasAttribute && e.target.hasAttribute( 'data-fw-shop-requote' ) ) ) { return; }
+			dirty = true;
+			clearTimeout( typing );
+			typing = setTimeout( requote, 600 );
 		} );
 		// A browser may fill the country in by itself: price for what is really chosen.
 		var country = form.querySelector( '[name="address[country]"]' );
@@ -356,6 +369,17 @@
 		form.addEventListener( 'submit', function ( e ) {
 			e.preventDefault();
 			if ( ! form.checkValidity() ) { form.reportValidity(); return; }
+			if ( dirty || pending ) {
+				// The address changed since it was last priced (or is being priced now: leaving the postcode
+				// field for this button starts it): wait for that answer, and when it changes what the customer
+				// sees (the delivery choices or the total), show it instead of placing the order.
+				var before = summary.innerHTML + '|' + choices.innerHTML;
+				( dirty ? requote() : pending ).then( function () {
+					if ( summary.innerHTML + '|' + choices.innerHTML === before ) { form.requestSubmit ? form.requestSubmit( btn ) : form.dispatchEvent( new Event( 'submit', { cancelable: true } ) ); }
+					else { say( cfg.requoted || '' ); }
+				} );
+				return;
+			}
 			say( '' );
 			btn.disabled    = true;
 			btn.textContent = cfg.placing || btn.textContent;
@@ -379,6 +403,67 @@
 		} );
 	}
 
+	// The header Cart element: a small cart under the icon, read from the API when opened.
+	function initHeaderCart( box ) {
+		if ( box.fwShopReady ) { return; }
+		box.fwShopReady = true;
+		var btn   = box.querySelector( '.fw-shop-hcart__btn' );
+		var panel = box.querySelector( '.fw-shop-hcart__panel' );
+		var mini  = box.querySelector( '[data-fw-shop-mini]' );
+		if ( ! btn || ! panel || ! mini ) { return; }
+		var stale = true, own = false;
+		function fill( j ) {
+			own = true;
+			setCount( j.count ); // its own answer: not a change from elsewhere
+			own = false;
+			if ( typeof j.mini === 'string' ) { mini.innerHTML = j.mini; stale = false; }
+		}
+		function load() {
+			mini.setAttribute( 'aria-busy', 'true' );
+			api( 'cart?mini=1' ).then( function ( j ) { mini.removeAttribute( 'aria-busy' ); fill( j ); } ).catch( function () { mini.removeAttribute( 'aria-busy' ); } );
+		}
+		function isOpen() { return ! panel.hidden; }
+		function close( focus ) {
+			if ( ! isOpen() ) { return; }
+			panel.hidden = true;
+			btn.setAttribute( 'aria-expanded', 'false' );
+			box.classList.remove( 'is-open' );
+			if ( focus ) { btn.focus(); }
+		}
+		function open() {
+			// On a phone the panel is fixed under the header: start it just below the icon's row.
+			var bar = btn.closest( '.header-row, .site-header, header' ) || btn;
+			panel.style.setProperty( '--fw-shop-hcart-top', Math.max( 12, Math.round( bar.getBoundingClientRect().bottom + 8 ) ) + 'px' );
+			panel.hidden = false;
+			btn.setAttribute( 'aria-expanded', 'true' );
+			box.classList.add( 'is-open' );
+			if ( stale ) { load(); }
+		}
+		btn.addEventListener( 'click', function ( e ) {
+			// On the cart page itself the link is all that is needed.
+			if ( document.querySelector( '[data-fw-shop-cart]' ) ) { return; }
+			e.preventDefault();
+			isOpen() ? close() : open();
+		} );
+		mini.addEventListener( 'click', function ( e ) {
+			var rm = e.target.closest && e.target.closest( '[data-fw-shop-mini-remove]' );
+			if ( ! rm ) { return; }
+			rm.disabled = true;
+			mini.setAttribute( 'aria-busy', 'true' );
+			api( 'cart/set', { line: rm.getAttribute( 'data-fw-shop-mini-remove' ), qty: 0, mini: 1 } ).then( function ( j ) {
+				mini.removeAttribute( 'aria-busy' );
+				fill( j );
+				var next = mini.querySelector( '[data-fw-shop-mini-remove], a' );
+				if ( next ) { next.focus(); } else { btn.focus(); }
+			} ).catch( function () { rm.disabled = false; mini.removeAttribute( 'aria-busy' ); } );
+		} );
+		document.addEventListener( 'click', function ( e ) { if ( isOpen() && ! box.contains( e.target ) ) { close(); } } );
+		box.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Escape' ) { close( true ); } } );
+		box.addEventListener( 'focusout', function ( e ) { if ( isOpen() && e.relatedTarget && ! box.contains( e.relatedTarget ) ) { close(); } } );
+		// Something was added or changed elsewhere on the page: read it again (now if open, else on the next open).
+		document.addEventListener( 'fw-shop-cart-changed', function () { if ( own ) { return; } stale = true; if ( isOpen() && ! mini.hasAttribute( 'aria-busy' ) ) { load(); } } );
+	}
+
 	// A cached page may show an old number in "Cart (n)": ask once.
 	function refreshCount() {
 		var cfg = window.fwShop || {};
@@ -391,6 +476,7 @@
 		var root = scope && scope.querySelectorAll ? scope : document;
 		root.querySelectorAll( '[data-fw-shop-buy]' ).forEach( initBuy );
 		root.querySelectorAll( '[data-fw-shop-cart]' ).forEach( initCart );
+		root.querySelectorAll( '[data-fw-shop-hcart]' ).forEach( initHeaderCart );
 		root.querySelectorAll( '[data-fw-shop-checkout]' ).forEach( initCheckout );
 		root.querySelectorAll( '[data-fw-shop-product]' ).forEach( initProduct );
 		root.querySelectorAll( '[data-fw-shop-enquiry]' ).forEach( initEnquiry );

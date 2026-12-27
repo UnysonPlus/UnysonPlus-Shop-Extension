@@ -218,3 +218,43 @@
 .fw-shop-addons-list { margin: 4px 0 0; padding: 0; list-style: none; font-size: .875em; opacity: .85; }
 .fw-shop-addons-list li { margin: 0; }
 .fw-shop-addons-list__group { font-weight: 600; }
+
+/* The header Cart element (Theme Settings > Header > Shop Cart) and its small cart. */
+.fw-shop-hcart { position: relative; display: inline-flex; align-items: center; }
+/* The theme lets header elements shrink (and clips them) on a narrow header; an icon must keep its size, and the panel must show outside it. */
+.site-header.site-header .header-main .header-row .header-col > .header-element--shop_header_cart, .site-header.site-header .header-col > .header-element--shop_header_cart { flex-shrink: 0; min-width: auto; max-width: none; overflow: visible; }
+.fw-shop-hcart__btn { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px; color: inherit; text-decoration: none; line-height: 1; border-radius: 6px; }
+.fw-shop-hcart__btn:hover { color: inherit; opacity: .85; }
+.fw-shop-hcart__btn:focus-visible { outline: 2px solid var(--focus-color, var(--color-primary, #0d6efd)); outline-offset: 2px; }
+.fw-shop-hcart__icon { display: inline-flex; }
+.fw-shop-hcart__icon svg, .fw-shop-hcart__icon img, .fw-shop-hcart__glyph { width: 22px; height: 22px; }
+.fw-shop-hcart__icon i { font-size: 22px; }
+.fw-shop-hcart__count { position: absolute; top: -3px; left: 19px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--color-primary, #0d6efd); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-sizing: border-box; }
+.fw-shop-hcart--count-items .fw-shop-hcart__count[data-n="0"] { display: none; }
+.fw-shop-hcart__panel { position: absolute; z-index: 1000; top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow-y: auto; padding: 16px; border: 1px solid var(--color-border, rgba(0,0,0,.12)); border-radius: var(--fw-shop-radius, 8px); background: var(--color-bg, #fff); color: var(--color-text, #1c1e22); box-shadow: 0 12px 32px rgba(0,0,0,.16); text-align: left; box-sizing: border-box; }
+.fw-shop-hcart__panel[hidden] { display: none; }
+/* The panel sits inside the header, whose rules are written for the bar: a stuck header turns every link white
+   and a phone header keeps text on one line. Inside the panel the panel's own text colour and wrapping win. */
+.fw-shop-hcart__panel { white-space: normal; }
+.fw-shop-hcart__panel .fw-shop-mini__text,
+.fw-shop-hcart__panel .fw-shop-mini__text * { white-space: normal; overflow-wrap: anywhere; }
+.fw-shop-hcart__panel .fw-shop-mini__text > a { color: var(--color-text, #1c1e22) !important; }
+.fw-shop-hcart--footer .fw-shop-hcart__panel { top: auto; bottom: calc(100% + 8px); }
+.fw-shop-hcart__title { margin: 0 0 12px; font-weight: 700; font-size: 1.05em; }
+.fw-shop-mini[aria-busy="true"] { opacity: .55; }
+.fw-shop-mini__lines { list-style: none; margin: 0; padding: 0; }
+.fw-shop-mini__line { display: grid; grid-template-columns: 56px 1fr 36px; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--color-border, rgba(0,0,0,.1)); }
+.fw-shop-mini__line:first-child { padding-top: 0; }
+.fw-shop-mini__img { display: block; width: 56px; height: 56px; border-radius: 6px; object-fit: cover; background: rgba(127,127,127,.12); }
+.fw-shop-mini__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: .92em; line-height: 1.35; }
+.fw-shop-mini__text > a { color: inherit; font-weight: 600; text-decoration: none; }
+.fw-shop-mini__text > a:hover { text-decoration: underline; }
+.fw-shop-mini__text .fw-shop-addons-list { margin: 2px 0 0; font-size: .9em; }
+.fw-shop-mini__qty { opacity: .75; }
+.fw-shop-mini__sum { display: flex; justify-content: space-between; margin: 12px 0; }
+.fw-shop-mini__go { display: flex; gap: 8px; margin: 0; }
+.fw-shop-mini__go .btn { flex: 1; justify-content: center; text-align: center; }
+.fw-shop-mini__empty { margin: 0 0 12px; }
+@media (max-width: 575px) {
+	.fw-shop-hcart__panel { position: fixed; top: var(--fw-shop-hcart-top, 64px); right: 12px; left: 12px; width: auto; max-height: calc(100vh - var(--fw-shop-hcart-top, 64px) - 12px); }
+}

@@ -87,7 +87,11 @@ class FW_Shop_Rest {
 	}
 
 	/** @internal */
-	public static function _cart() {
+	public static function _cart( $r = null ) {
+		// ?mini=1: the header Cart element's panel instead of the cart page.
+		if ( $r instanceof WP_REST_Request && $r->get_param( 'mini' ) ) {
+			return self::answer( array( 'count' => self::count(), 'mini' => FW_Shop_Pages::mini_cart_inner() ) );
+		}
 		return self::answer( array( 'count' => self::count(), 'html' => FW_Shop_Pages::cart_inner() ) );
 	}
 
@@ -104,19 +108,29 @@ class FW_Shop_Rest {
 			return self::answer( array( 'ok' => false, 'message' => $ok->get_error_message(), 'count' => self::count() ), 400 );
 		}
 		$q = FW_Shop_Cart::quote( $variant, $addons, $qty );
+		$line = FW_Shop_Cart::$last_line; // the key the line was stored under
 		return self::answer( array_merge(
-			array( 'ok' => true, 'message' => __( 'Added to your cart.', 'fw' ), 'count' => self::count(), 'cart_url' => FW_Shop_Cart::url(), 'cart_label' => __( 'View cart', 'fw' ) ),
+			array( 'ok' => true, 'message' => __( 'Added to your cart.', 'fw' ), 'count' => self::count(), 'line' => $line, 'cart_url' => FW_Shop_Cart::url(), 'cart_label' => __( 'View cart', 'fw' ) ),
 			is_wp_error( $q ) ? array() : $q
 		) );
 	}
 
 	/** @internal The price of one line with its add-ons, for the product page's live total. Adds nothing. */
 	public static function _price( WP_REST_Request $r ) {
-		$q = FW_Shop_Cart::quote( (int) $r->get_param( 'variant' ), FW_Shop_Addons::picks( $r->get_param( 'addons' ) ), max( 1, (int) $r->get_param( 'qty' ) ) );
+		// partial: picks not finished yet (the Product form's live receipt); what is picked is priced.
+		$partial = (bool) $r->get_param( 'partial' );
+		$q       = FW_Shop_Cart::quote( (int) $r->get_param( 'variant' ), FW_Shop_Addons::picks( $r->get_param( 'addons' ) ), max( 1, (int) $r->get_param( 'qty' ) ), $partial );
 		if ( is_wp_error( $q ) ) {
 			return self::answer( array( 'ok' => false, 'message' => $q->get_error_message() ) );
 		}
-		return self::answer( array_merge( array( 'ok' => true, 'price_html' => FW_Shop_Settings::money( $q['price'] ), 'total_html' => FW_Shop_Settings::money( $q['total'] ) ), $q ) );
+		$out = array( 'ok' => true, 'price_html' => FW_Shop_Settings::money( $q['price'] ), 'total_html' => FW_Shop_Settings::money( $q['total'] ) );
+		if ( $partial ) {
+			$out['receipt'] = array();
+			foreach ( (array) $q['addons']['picks'] as $l ) {
+				$out['receipt'][] = array( 'label' => $l['label'], 'qty' => (int) $l['qty'], 'price_html' => $l['price'] > 0 ? '+' . FW_Shop_Settings::money( $l['price'] ) : '' );
+			}
+		}
+		return self::answer( array_merge( $out, $q ) );
 	}
 
 	/** @internal */
@@ -125,6 +139,9 @@ class FW_Shop_Rest {
 		$line = '' !== $line ? sanitize_text_field( $line ) : (int) $r->get_param( 'variant' );
 		$ok   = FW_Shop_Cart::set( $line, (int) $r->get_param( 'qty' ) );
 		$err = is_wp_error( $ok );
+		if ( $r->get_param( 'mini' ) ) {
+			return self::answer( array( 'ok' => ! $err, 'message' => $err ? $ok->get_error_message() : '', 'mini' => FW_Shop_Pages::mini_cart_inner(), 'count' => self::count() ) );
+		}
 		return self::answer( array( 'ok' => ! $err, 'message' => $err ? $ok->get_error_message() : '', 'html' => FW_Shop_Pages::cart_inner( $err ? $ok->get_error_message() : '', true ), 'count' => self::count() ) );
 	}
 

@@ -188,6 +188,34 @@ class FW_Shop_Addons {
 	/* ------------------------------------------------------------------ The product page */
 
 	/**
+	 * What a group asks for, in words: "Choose 6", "Choose 1 to 3", "Up to 2, optional" (and the free picks).
+	 *
+	 * @param array $g A group.
+	 *
+	 * @return string
+	 */
+	public static function rule( array $g ) {
+		if ( $g['min'] && $g['min'] === $g['max'] ) {
+			/* translators: %d: how many to choose */
+			$rule = sprintf( _n( 'Choose %d', 'Choose %d', $g['min'], 'fw' ), $g['min'] );
+		} elseif ( $g['min'] && $g['max'] ) {
+			/* translators: 1: fewest, 2: most */
+			$rule = sprintf( __( 'Choose %1$d to %2$d', 'fw' ), $g['min'], $g['max'] );
+		} elseif ( $g['min'] ) {
+			$rule = sprintf( _n( 'Choose at least %d', 'Choose at least %d', $g['min'], 'fw' ), $g['min'] );
+		} elseif ( $g['max'] > 1 ) {
+			$rule = sprintf( __( 'Up to %d, optional', 'fw' ), $g['max'] );
+		} else {
+			$rule = __( 'Optional', 'fw' );
+		}
+		if ( $g['free'] ) {
+			/* translators: %d: how many picks cost nothing */
+			$rule .= ' · ' . sprintf( _n( 'the first is included', 'the first %d are included', $g['free'], 'fw' ), $g['free'] );
+		}
+		return $rule;
+	}
+
+	/**
 	 * The picker on the product page, inside the "Add to cart" form. One radio list when a group takes
 	 * exactly one choice, tick boxes when it takes several, and counters when a choice may be picked more
 	 * than once (a box of buns). shop.js keeps the counts, the total and the button.
@@ -210,23 +238,7 @@ class FW_Shop_Addons {
 		foreach ( $groups as $gi => $g ) {
 			$type = $g['repeat'] ? 'count' : ( 1 === $g['max'] ? 'radio' : 'checkbox' );
 			$name = 'fw-shop-addon-' . $pid . '-' . $g['key'];
-			if ( $g['min'] && $g['min'] === $g['max'] ) {
-				/* translators: %d: how many to choose */
-				$rule = sprintf( _n( 'Choose %d', 'Choose %d', $g['min'], 'fw' ), $g['min'] );
-			} elseif ( $g['min'] && $g['max'] ) {
-				/* translators: 1: fewest, 2: most */
-				$rule = sprintf( __( 'Choose %1$d to %2$d', 'fw' ), $g['min'], $g['max'] );
-			} elseif ( $g['min'] ) {
-				$rule = sprintf( _n( 'Choose at least %d', 'Choose at least %d', $g['min'], 'fw' ), $g['min'] );
-			} elseif ( $g['max'] > 1 ) {
-				$rule = sprintf( __( 'Up to %d, optional', 'fw' ), $g['max'] );
-			} else {
-				$rule = __( 'Optional', 'fw' );
-			}
-			if ( $g['free'] ) {
-				/* translators: %d: how many picks cost nothing */
-				$rule .= ' · ' . sprintf( _n( 'the first is included', 'the first %d are included', $g['free'], 'fw' ), $g['free'] );
-			}
+			$rule = self::rule( $g );
 			$html .= '<fieldset class="fw-shop-addon-group fw-shop-addon-group--' . $type . '" data-group="' . esc_attr( $g['key'] ) . '" data-type="' . $type . '" data-min="' . (int) $g['min'] . '" data-max="' . (int) $g['max'] . '">';
 			$html .= '<legend><span class="fw-shop-addon-group__name">' . esc_html( $g['name'] ) . '</span> <span class="fw-shop-addon-group__rule">' . esc_html( $rule ) . '</span></legend>';
 			$html .= '<p class="fw-shop-addon-group__count" aria-live="polite" data-count></p>';
@@ -262,10 +274,12 @@ class FW_Shop_Addons {
 	 * @param array $product FW_Shop_Products::get()
 	 * @param mixed $picks
 	 * @param int   $qty     How many of the product (stock is checked for all of them).
+	 * @param bool  $partial Price picks that are not finished yet (a live receipt): the fewest a group
+	 *                       needs is not checked. Never for a line that goes in the cart.
 	 *
 	 * @return array|WP_Error { picks, lines, extra (per one product), text }
 	 */
-	public static function price( array $product, $picks, $qty = 1 ) {
+	public static function price( array $product, $picks, $qty = 1, $partial = false ) {
 		$picks  = self::picks( $picks );
 		$groups = (array) ( $product['addons'] ?? array() );
 		$qty    = max( 1, (int) $qty );
@@ -303,7 +317,7 @@ class FW_Shop_Addons {
 				$lines[ $g['key'] . ':' . $c['key'] ] = array( 'group' => $g['name'], 'label' => $c['label'], 'qty' => $n, 'price' => 0.0, 'variant_id' => (int) $c['variant_id'] );
 				$names[] = ( $n > 1 ? $n . ' × ' : '' ) . $c['label'];
 			}
-			if ( $count < $g['min'] ) {
+			if ( ! $partial && $count < $g['min'] ) {
 				return new WP_Error( 'fw_shop_addons', $g['max'] && $g['max'] === $g['min']
 					? sprintf( _n( '%2$s: please choose %1$d.', '%2$s: please choose %1$d.', $g['min'], 'fw' ), $g['min'], $g['name'] )
 					: sprintf( _n( '%2$s: please choose at least %1$d.', '%2$s: please choose at least %1$d.', $g['min'], 'fw' ), $g['min'], $g['name'] ) );

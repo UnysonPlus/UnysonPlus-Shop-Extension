@@ -31,6 +31,7 @@ class FW_Shop_Starter_Site {
 			'import'    => array( __CLASS__, 'import' ),
 			'describe'  => array( __CLASS__, 'describe' ),
 			'terms'     => array( 'shop_products' => array( 'categories' => FW_Shop_Products::CATEGORY ) ),
+			'posts'     => array( 'shop_product_form' => array( 'products' => FW_Shop_Products::POST_TYPE ) ),
 		);
 		return $parts;
 	}
@@ -79,7 +80,73 @@ class FW_Shop_Starter_Site {
 			'pages'    => $pages,
 			'selling'  => $selling ? 1 : 0,
 			'delivery' => FW_Shop_Shipping::zones(),
+			'payments' => self::payments_out(),
 		);
+	}
+
+	/**
+	 * The shop's money settings, which live in Payments: the currency, and the bank-transfer
+	 * method's label and instructions when it is on. Never a key or a secret.
+	 */
+	private static function payments_out() {
+		if ( ! class_exists( 'FW_Payments_Gateways' ) ) {
+			return array();
+		}
+		$p   = FW_Payments_Gateways::settings();
+		$out = array( 'currency' => (string) $p['currency'] );
+		$off = (array) ( $p['gateways']['offline'] ?? array() );
+		if ( ! empty( $off['enabled'] ) ) {
+			$out['offline'] = array(
+				'label'        => (string) ( $off['label'] ?? '' ),
+				'instructions' => (string) ( $off['instructions'] ?? '' ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * On a site with no shop yet: the template's currency, and its bank-transfer method when the
+	 * site takes no payments at all yet. Returns the option's value before, for Undo (null = untouched).
+	 */
+	private static function payments_in( array $in ) {
+		if ( ! $in || ! class_exists( 'FW_Payments_Gateways' ) || ! class_exists( 'FW_Payments_Money' ) ) {
+			return null;
+		}
+		$before = get_option( FW_Payments_Gateways::OPTION, false );
+		$p      = FW_Payments_Gateways::settings();
+		$code   = FW_Payments_Money::code( (string) ( $in['currency'] ?? '' ) );
+		if ( '' !== $code ) {
+			$p['currency'] = $code;
+		}
+		$any = false;
+		foreach ( (array) $p['gateways'] as $g ) {
+			$any = $any || ! empty( $g['enabled'] );
+		}
+		if ( ! $any && ! empty( $in['offline'] ) && is_array( $in['offline'] ) ) {
+			$p['gateways']['offline'] = array_merge( (array) ( $p['gateways']['offline'] ?? array() ), array(
+				'enabled'      => 1,
+				'label'        => sanitize_text_field( (string) ( $in['offline']['label'] ?? '' ) ),
+				'instructions' => sanitize_textarea_field( (string) ( $in['offline']['instructions'] ?? '' ) ),
+			) );
+		}
+		if ( $p === FW_Payments_Gateways::settings() ) {
+			return null;
+		}
+		update_option( FW_Payments_Gateways::OPTION, $p, false );
+		return array( $before );
+	}
+
+	/** Does the site have a way to take payments switched on? */
+	private static function takes_payments() {
+		if ( ! class_exists( 'FW_Payments_Gateways' ) ) {
+			return false;
+		}
+		foreach ( (array) FW_Payments_Gateways::settings()['gateways'] as $g ) {
+			if ( ! empty( $g['enabled'] ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** "6 shop products" */
@@ -158,6 +225,18 @@ class FW_Shop_Starter_Site {
 		}
 
 		$r = FW_Shop_Import_Export::import( $file );
+
+		// Where each of the template's products is now (a renamed one under its new address), for
+		// elements that keep product ids (the Product Form).
+		$map = array();
+		foreach ( $file['products'] as $p ) {
+			$now = sanitize_title( (string) ( $p['product'] ?? '' ) ?: (string) ( $p['title'] ?? '' ) );
+			$was = array_search( $now, $renamed, true );
+			$id  = '' !== $now ? (int) FW_Shop_Products::find_by_handle( $now ) : 0;
+			if ( $id ) {
+				$map[ FW_Shop_Products::POST_TYPE . '.' . ( false !== $was ? $was : $now ) ] = $id;
+			}
+		}
 		$warnings = array();
 		foreach ( (array) ( $r['errors'] ?? array() ) as $e ) {
 			$warnings[] = __( 'Shop:', 'fw' ) . ' ' . $e;
@@ -168,12 +247,21 @@ class FW_Shop_Starter_Site {
 			FW_Shop_Shipping::save( $data['delivery'] );
 		}
 
+		// The money settings live in Payments: a site with no shop yet takes the template's currency
+		// (and its bank-transfer method when it takes no payments at all yet).
+		if ( ! $had_products && ! empty( $data['payments'] ) && is_array( $data['payments'] ) ) {
+			$was = self::payments_in( $data['payments'] );
+			if ( null !== $was ) {
+				$options[ FW_Payments_Gateways::OPTION ] = $was[0];
+			}
+		}
+
 		// A template that sold sells here too: Payments goes on, the cart and checkout pages are kept.
 		if ( ! empty( $data['selling'] ) && ! FW_Shop_Settings::get( 'selling' ) ) {
 			$on = FW_Shop_Checkout::start_selling();
 			if ( is_wp_error( $on ) ) {
 				$warnings[] = $on->get_error_message();
-			} else {
+			} elseif ( ! self::takes_payments() ) {
 				$warnings[] = __( 'The shop is selling: set up a way to take payments under Payments before the first order.', 'fw' );
 			}
 		}
@@ -187,6 +275,7 @@ class FW_Shop_Starter_Site {
 			'terms'    => $terms,
 			'options'  => $options,
 			'warnings' => $warnings,
+			'map'      => $map,
 		);
 	}
 

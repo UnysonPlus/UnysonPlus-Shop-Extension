@@ -27,6 +27,9 @@
  */
 class FW_Shop_Cart {
 
+	/** @var string The key of the line written last (add, set), for the API's answer. */
+	public static $last_line = '';
+
 	const COOKIE = 'fw_shop_cart';
 	const DAYS   = 30;
 	const CRON   = 'fw_shop_cart_cleanup';
@@ -284,8 +287,9 @@ class FW_Shop_Cart {
 		if ( is_wp_error( $ok ) ) {
 			return $ok;
 		}
-		$items = self::items();
-		$items[ self::line_key( $variant_id, $picks ) ] = array( 'v' => (int) $variant_id, 'q' => (int) $qty, 'a' => $picks );
+		$items           = self::items();
+		self::$last_line = self::line_key( $variant_id, $picks );
+		$items[ self::$last_line ] = array( 'v' => (int) $variant_id, 'q' => (int) $qty, 'a' => $picks );
 		self::store( $items );
 		return true;
 	}
@@ -295,7 +299,7 @@ class FW_Shop_Cart {
 	 *
 	 * @return array|WP_Error { price (one, with its add-ons), total, addons: { text, picks } }
 	 */
-	public static function quote( $variant_id, $addons = array(), $qty = 1 ) {
+	public static function quote( $variant_id, $addons = array(), $qty = 1, $partial = false ) {
 		$v = FW_Shop_Variants::get( $variant_id );
 		$p = $v ? FW_Shop_Products::get( $v['product_id'] ) : null;
 		if ( ! $v || ! $p || 'publish' !== $p['status'] || ! $v['enabled'] ) {
@@ -307,7 +311,7 @@ class FW_Shop_Cart {
 			}
 		}
 		$qty    = max( 1, (int) $qty );
-		$priced = FW_Shop_Addons::price( $p, $addons, $qty );
+		$priced = FW_Shop_Addons::price( $p, $addons, $qty, $partial );
 		if ( is_wp_error( $priced ) ) {
 			return $priced;
 		}

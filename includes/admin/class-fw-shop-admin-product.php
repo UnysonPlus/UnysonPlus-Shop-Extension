@@ -43,7 +43,7 @@ class FW_Shop_Admin_Product {
 		}
 		$ext = fw_ext( 'shop' );
 		wp_enqueue_media();
-		wp_enqueue_script( 'fw-shop-admin-product', $ext->get_declared_URI( '/static/js/admin-product.js' ), array( 'jquery', 'jquery-ui-sortable' ), $ext->manifest->get_version(), true );
+		wp_enqueue_script( 'fw-shop-admin-product', FW_Shop_Render::uri( '/static/js/admin-product.js' ), array( 'jquery', 'jquery-ui-sortable' ), $ext->manifest->get_version(), true );
 		wp_localize_script( 'fw-shop-admin-product', 'fwShopAdmin', array(
 			'ajax'  => admin_url( 'admin-ajax.php' ),
 			'nonce' => wp_create_nonce( 'fw_shop_product' ),

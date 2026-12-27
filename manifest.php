@@ -14,6 +14,29 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.6 - A Shop Cart element for the header (and footer). Theme Settings > Header > Add element
+ *         > Shop Cart puts a cart icon with an item-count badge in the header. A click opens a
+ *         small cart under it (each line with its picture, options and add-ons, a Remove button,
+ *         the subtotal, View cart and Checkout) or, if set so, goes straight to the cart page.
+ *         Options: the icon, an optional label, when the count shows (only with items, always,
+ *         never), what a click does, and the small cart's title. The count and the small cart
+ *         are read from the REST API in the browser (GET /cart?mini=1, and cart/set with mini),
+ *         so a cached page still shows the visitor's own cart; it follows every add and remove
+ *         on the page (the new fw-shop-cart-changed event). On a phone it keeps its size in a
+ *         narrow header and the small cart opens full width under the bar. Hidden while the
+ *         shop is not selling. Registered through the theme's unysonplus_hf_elements filter.
+ *
+ *         Also new in 1.0.6: the Product Form element (shop_product_form), to order a product
+ *         on any page: "fill a box". Each add-on group becomes photo cards with - and +
+ *         buttons, an extra-price tag and what is left; several products become size tabs
+ *         that keep the picks; a receipt lists the picks and the total as they change (priced
+ *         by cart/price with the new partial flag, never in the browser); and, for a product
+ *         whose first group takes a fixed number, a box drawn at three-quarters fills as
+ *         pictures fly into it, closes its lid once the box is in the cart, then opens the
+ *         header's small cart and starts again. Sticks to the top on a phone; still with
+ *         reduced motion. Events: fw-shop-addons-change, fw-shop-addons-full and
+ *         fw-shop-cart-added (cart/add now answers with the line's key).
+ *
  * 1.0.5 - Starter Sites carry the shop. A Starter Site made from a site with products now
  *         brings them along: products with their variants, prices, stock and pictures,
  *         categories (a Products element's category is matched by its slug on the new site),
@@ -72,7 +95,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.5';
+$manifest['version']    = '1.0.6';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

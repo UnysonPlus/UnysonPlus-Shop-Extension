@@ -112,6 +112,40 @@ class FW_Shop_Pages {
 		return '<a class="fw-shop-cart-link" href="' . esc_url( FW_Shop_Cart::url() ) . '">' . esc_html__( 'Cart', 'fw' ) . ' <span class="fw-shop-cart-link__count" data-fw-shop-count aria-label="' . esc_attr( sprintf( _n( '%s item', '%s items', $n, 'fw' ), number_format_i18n( $n ) ) ) . '">' . (int) $n . '</span></a>';
 	}
 
+	/**
+	 * The small cart a header Cart element opens: the lines, the subtotal, View cart and Checkout.
+	 * Read through GET /cart?mini=1, so a cached page still shows this visitor's own cart.
+	 *
+	 * @return string
+	 */
+	public static function mini_cart_inner() {
+		$c    = FW_Shop_Cart::contents();
+		$html = '';
+		foreach ( $c['notices'] as $n ) {
+			$html .= '<p class="fw-shop-note fw-shop-note--warn" role="status">' . esc_html( $n ) . '</p>';
+		}
+		if ( ! $c['lines'] ) {
+			return $html . '<p class="fw-shop-mini__empty">' . esc_html__( 'Your cart is empty.', 'fw' ) . '</p><p class="fw-shop-mini__go"><a class="btn btn-primary" href="' . esc_url( (string) get_post_type_archive_link( FW_Shop_Products::POST_TYPE ) ) . '">' . esc_html__( 'Go to the shop', 'fw' ) . '</a></p>';
+		}
+		$html .= '<ul class="fw-shop-mini__lines">';
+		foreach ( $c['lines'] as $l ) {
+			$html .= '<li class="fw-shop-mini__line">';
+			$html .= '' !== $l['image'] ? '<img class="fw-shop-mini__img" src="' . esc_url( $l['image'] ) . '" alt="" loading="lazy" width="56" height="56">' : '<span class="fw-shop-mini__img" aria-hidden="true"></span>';
+			$html .= '<div class="fw-shop-mini__text"><a href="' . esc_url( $l['url'] ) . '">' . esc_html( $l['name'] ) . '</a>';
+			$html .= '' !== $l['variant'] ? '<span class="fw-shop-muted">' . esc_html( $l['variant'] ) . '</span>' : '';
+			$html .= FW_Shop_Addons::html( $l['addons'] );
+			/* translators: 1: quantity, 2: price of one */
+			$html .= '<span class="fw-shop-mini__qty">' . sprintf( esc_html__( '%1$s × %2$s', 'fw' ), (int) $l['qty'], self::money( $l['price'] ) ) . '</span></div>';
+			/* translators: %s: product name */
+			$html .= '<button type="button" class="fw-shop-remove" data-fw-shop-mini-remove="' . esc_attr( $l['key'] ) . '" aria-label="' . esc_attr( sprintf( __( 'Remove %s', 'fw' ), $l['name'] ) ) . '">&times;</button>';
+			$html .= '</li>';
+		}
+		$html .= '</ul>';
+		$html .= '<p class="fw-shop-mini__sum"><span>' . esc_html__( 'Subtotal', 'fw' ) . '</span> <strong>' . self::money( $c['subtotal'] ) . '</strong></p>';
+		$html .= '<p class="fw-shop-mini__go"><a class="btn btn-secondary" href="' . esc_url( FW_Shop_Cart::url() ) . '">' . esc_html__( 'View cart', 'fw' ) . '</a> <a class="btn btn-primary" href="' . esc_url( FW_Shop_Cart::checkout_url() ) . '">' . esc_html__( 'Checkout', 'fw' ) . '</a></p>';
+		return $html;
+	}
+
 	/* ------------------------------------------------------------------ The cart */
 
 	/**

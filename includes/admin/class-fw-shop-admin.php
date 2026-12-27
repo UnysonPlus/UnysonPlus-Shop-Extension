@@ -99,7 +99,7 @@ class FW_Shop_Admin {
 			return;
 		}
 		$ext = fw_ext( 'shop' );
-		wp_enqueue_style( 'fw-shop-admin', $ext->get_declared_URI( '/static/css/admin.css' ), array(), $ext->manifest->get_version() );
+		wp_enqueue_style( 'fw-shop-admin', FW_Shop_Render::uri( '/static/css/admin.css' ), array(), $ext->manifest->get_version() );
 	}
 
 	private static function notice() {

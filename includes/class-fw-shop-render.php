@@ -22,12 +22,31 @@ class FW_Shop_Render {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, '_register_assets' ), 5 );
 	}
 
+	/**
+	 * The address of one of the shop's static files: its .min copy when there is one, the readable file under
+	 * SCRIPT_DEBUG (or when no .min copy exists).
+	 *
+	 * @param string $rel Relative to the extension, e.g. '/static/js/shop.js'.
+	 *
+	 * @return string
+	 */
+	public static function uri( $rel ) {
+		$ext = fw_ext( 'shop' );
+		if ( ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ) {
+			$min = preg_replace( '#\.(js|css)$#', '.min.$1', $rel );
+			if ( $min !== $rel && file_exists( $ext->get_path( $min ) ) ) {
+				return $ext->get_declared_URI( $min );
+			}
+		}
+		return $ext->get_declared_URI( $rel );
+	}
+
 	/** @internal */
 	public static function _register_assets() {
 		$ext = fw_ext( 'shop' );
 		$ver = $ext->manifest->get_version();
-		wp_register_style( 'fw-shop', $ext->get_declared_URI( '/static/css/shop.css' ), array(), $ver );
-		wp_register_script( 'fw-shop', $ext->get_declared_URI( '/static/js/shop.js' ), array(), $ver, true );
+		wp_register_style( 'fw-shop', self::uri( '/static/css/shop.css' ), array(), $ver );
+		wp_register_script( 'fw-shop', self::uri( '/static/js/shop.js' ), array(), $ver, true );
 		if ( is_singular( FW_Shop_Products::POST_TYPE ) || is_post_type_archive( FW_Shop_Products::POST_TYPE ) || is_tax( array( FW_Shop_Products::CATEGORY, FW_Shop_Products::TAG ) ) ) {
 			self::assets();
 		}
@@ -38,11 +57,16 @@ class FW_Shop_Render {
 		if ( ! wp_style_is( 'fw-shop', 'registered' ) ) {
 			$ext = fw_ext( 'shop' );
 			$ver = $ext->manifest->get_version();
-			wp_register_style( 'fw-shop', $ext->get_declared_URI( '/static/css/shop.css' ), array(), $ver );
-			wp_register_script( 'fw-shop', $ext->get_declared_URI( '/static/js/shop.js' ), array(), $ver, true );
+			wp_register_style( 'fw-shop', self::uri( '/static/css/shop.css' ), array(), $ver );
+			wp_register_script( 'fw-shop', self::uri( '/static/js/shop.js' ), array(), $ver, true );
 		}
 		wp_enqueue_style( 'fw-shop' );
 		wp_enqueue_script( 'fw-shop' );
+		// Much of the shop's markup arrives from the API or its scripts (the small cart, the Product
+		// Form's box and states): keep its rules when the Asset Optimizer purges unused CSS.
+		if ( ! has_filter( 'fw:ext:asset-optimizer:protected_classes', array( __CLASS__, '_protected' ) ) ) {
+			add_filter( 'fw:ext:asset-optimizer:protected_classes', array( __CLASS__, '_protected' ) );
+		}
 		wp_localize_script( 'fw-shop', 'fwShop', array(
 			'enquiry' => esc_url_raw( rest_url( 'fw-shop/v1/enquiry' ) ),
 			'sending' => __( 'Sending…', 'fw' ),
@@ -52,9 +76,17 @@ class FW_Shop_Render {
 			'ajax'        => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
 			'user'        => is_user_logged_in() ? 1 : 0,
 			'placing'     => __( 'Placing your order…', 'fw' ),
+			'requoted'    => __( 'The delivery and total have been updated for your address. Please check them and place your order again.', 'fw' ),
 			'failedCart'  => __( 'That could not be added. Please try again.', 'fw' ),
 			'failedOrder' => __( 'Your order could not be placed. Please check your connection and try again.', 'fw' ),
 		) );
+	}
+
+	/** @internal */
+	public static function _protected( $classes ) {
+		$classes   = is_array( $classes ) ? $classes : array();
+		$classes[] = 'fw-shop';
+		return $classes;
 	}
 
 	/**
