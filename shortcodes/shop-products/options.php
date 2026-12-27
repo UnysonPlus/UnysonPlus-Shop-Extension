@@ -111,6 +111,26 @@ $options = array(
 				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
 				'value' => 'no',
 			),
+			'add_button' => array(
+				'label' => __( 'Add to cart button', 'fw' ),
+				'desc'  => __( 'Products with nothing to choose go in the cart from the card; the rest get "Choose options", which opens their page. Shown only while the shop is selling.', 'fw' ),
+				'type'  => 'switch',
+				'right-choice' => array( 'value' => 'yes', 'label' => __( 'Yes', 'fw' ) ),
+				'left-choice'  => array( 'value' => 'no', 'label' => __( 'No', 'fw' ) ),
+				'value' => 'no',
+			),
+			'add_label' => array(
+				'label' => __( 'Button text', 'fw' ),
+				'desc'  => __( 'Empty: "Add to cart".', 'fw' ),
+				'type'  => 'text',
+				'value' => '',
+			),
+			'options_label' => array(
+				'label' => __( 'Button text for products with choices', 'fw' ),
+				'desc'  => __( 'Empty: "Choose options".', 'fw' ),
+				'type'  => 'text',
+				'value' => '',
+			),
 			'image_size' => array(
 				'label'   => __( 'Picture size', 'fw' ),
 				'type'    => 'select',

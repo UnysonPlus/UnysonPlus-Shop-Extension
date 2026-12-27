@@ -146,11 +146,12 @@ class FW_Shop_Import_Export {
 		foreach ( $groups as &$g ) {
 			foreach ( $g['choices'] as &$c ) {
 				$c['image'] = self::url( $c['image_id'] );
+				$c['heap']  = ! empty( $c['heap_id'] ) ? self::url( $c['heap_id'] ) : '';
 				$c['price'] = FW_Shop_Settings::plain( $c['price'] );
 				$v          = $c['variant_id'] ? FW_Shop_Variants::get( $c['variant_id'] ) : null;
 				$post       = $v ? get_post( $v['product_id'] ) : null;
 				$c['stock'] = $post ? array( 'product' => $post->post_name, 'sku' => $v['sku'], 'attrs' => (object) $v['attrs'] ) : null;
-				unset( $c['image_id'], $c['variant_id'] );
+				unset( $c['image_id'], $c['heap_id'], $c['variant_id'] );
 			}
 			unset( $c );
 		}
@@ -172,6 +173,8 @@ class FW_Shop_Import_Export {
 				if ( isset( $c['image'] ) ) {
 					$c['image_id'] = self::image_id( (string) $c['image'] );
 				}
+				$c['heap_id'] = ! empty( $c['heap'] ) ? self::image_id( (string) $c['heap'] ) : 0;
+				unset( $c['heap'] );
 				$c['variant_id'] = 0;
 				$ref             = (array) ( $c['stock'] ?? array() );
 				$pid             = ! empty( $ref['product'] ) ? FW_Shop_Products::find_by_handle( sanitize_title( (string) $ref['product'] ) ) : 0;

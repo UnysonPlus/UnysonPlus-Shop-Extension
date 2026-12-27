@@ -472,6 +472,33 @@
 		api( 'cart' ).then( function ( j ) { setCount( j.count ); } ).catch( function () {} );
 	}
 
+	// A card's "Add to cart": one of a product with nothing to choose, without leaving the page.
+	document.addEventListener( 'click', function ( e ) {
+		var b = e.target.closest ? e.target.closest( '[data-fw-shop-card-add]' ) : null;
+		if ( ! b || b.disabled ) { return; }
+		var cfg = window.fwShop || {}, note = b.parentNode.querySelector( '.fw-shop-card__note' ), variant = parseInt( b.getAttribute( 'data-fw-shop-card-add' ), 10 ) || 0;
+		b.disabled = true;
+		b.setAttribute( 'aria-busy', 'true' );
+		function done( ok, text ) {
+			b.removeAttribute( 'aria-busy' );
+			b.classList.toggle( 'is-added', ok );
+			if ( ok ) { b.textContent = cfg.added || b.getAttribute( 'data-label' ); }
+			if ( note ) { note.textContent = text || ''; note.classList.toggle( 'is-error', ! ok ); note.classList.toggle( 'is-ok', ok ); } // the button says "Added"; the note tells screen readers
+			setTimeout( function () {
+				b.disabled = false;
+				b.classList.remove( 'is-added' );
+				b.textContent = b.getAttribute( 'data-label' );
+				if ( note && ok ) { note.textContent = ''; }
+			}, ok ? 1800 : 0 );
+		}
+		api( 'cart/add', { variant: variant, qty: 1 } ).then( function ( j ) {
+			if ( ! j || ! j.ok ) { done( false, ( j && j.message ) || cfg.failedCart ); return; }
+			setCount( j.count );
+			done( true, j.message || '' );
+			b.dispatchEvent( new CustomEvent( 'fw-shop-cart-added', { bubbles: true, detail: { line: j.line || '', count: j.count, variant: variant, picks: {} } } ) );
+		} ).catch( function () { done( false, cfg.failedCart ); } );
+	} );
+
 	function init( scope ) {
 		var root = scope && scope.querySelectorAll ? scope : document;
 		root.querySelectorAll( '[data-fw-shop-buy]' ).forEach( initBuy );

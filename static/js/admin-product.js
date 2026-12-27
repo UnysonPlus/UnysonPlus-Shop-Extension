@@ -307,9 +307,14 @@
 		function writeAddons() {
 			$addonsJson.val( JSON.stringify( state.addons.map( function ( g ) {
 				return { key: g.key || '', name: g.name || '', min: num( g.min ), max: num( g.max ), free: num( g.free ), repeat: g.repeat ? 1 : 0, choices: ( g.choices || [] ).map( function ( c ) {
-					return { key: c.key || '', label: c.label || '', price: c.price || '', image_id: num( c.image_id ), variant_id: num( c.variant_id ), off: c.off ? 1 : 0 };
+					return { key: c.key || '', label: c.label || '', price: c.price || '', image_id: num( c.image_id ), heap_id: num( c.heap_id ), variant_id: num( c.variant_id ), off: c.off ? 1 : 0 };
 				} ) };
 			} ) ) );
+		}
+		// A picture cell: the photo ("image") or the optional see-through cut-out ("heap").
+		function pic( c, which, empty ) {
+			var url = c[ which ] || '', id = c[ which + '_id' ];
+			return '<td><button type="button" class="button fw-shop-addon-pic" data-pick-addon-image="' + which + '"' + ( 'heap' === which ? ' aria-label="' + esc( t.cutout ) + '"' : '' ) + '>' + ( url ? '<img src="' + esc( url ) + '" alt="">' : esc( empty ) ) + '</button>' + ( id ? ' <button type="button" class="button-link" data-clear-addon-image="' + which + '">' + esc( t.remove ) + '</button>' : '' ) + '</td>';
 		}
 		function renderAddons() {
 			$addons.empty();
@@ -323,14 +328,15 @@
 				html += '<label><input type="checkbox" data-gf="repeat"' + ( g.repeat ? ' checked' : '' ) + '> ' + esc( t.repeat ) + '</label>';
 				html += ( gi ? '<button type="button" class="button-link" data-group-up>' + esc( t.up ) + '</button>' : '' );
 				html += '<button type="button" class="button-link button-link-delete" data-remove-group>' + esc( t.removeGroup ) + '</button></div>';
-				html += '<div class="fw-shop-addon-choices-wrap"><table class="widefat fw-shop-addon-choices"><thead><tr><th scope="col">' + esc( t.choice ) + '</th><th scope="col">' + esc( t.extra ) + ' (' + esc( state.currency ) + ')</th><th scope="col">' + esc( t.picture ) + '</th><th scope="col">' + esc( t.stockFrom ) + '</th><th scope="col">' + esc( t.offToday ) + '</th><th scope="col"><span class="screen-reader-text">' + esc( t.remove ) + '</span></th></tr></thead><tbody>';
+				html += '<div class="fw-shop-addon-choices-wrap"><table class="widefat fw-shop-addon-choices"><thead><tr><th scope="col">' + esc( t.choice ) + '</th><th scope="col">' + esc( t.extra ) + ' (' + esc( state.currency ) + ')</th><th scope="col">' + esc( t.picture ) + '</th><th scope="col">' + esc( t.cutout ) + '</th><th scope="col">' + esc( t.stockFrom ) + '</th><th scope="col">' + esc( t.offToday ) + '</th><th scope="col"><span class="screen-reader-text">' + esc( t.remove ) + '</span></th></tr></thead><tbody>';
 				( g.choices || [] ).forEach( function ( c, ci ) {
 					var sel = '<select data-cf="variant_id" aria-label="' + esc( t.stockFrom ) + '"><option value="0">' + esc( t.noStock ) + '</option>';
 					state.stock.forEach( function ( v ) { sel += '<option value="' + v.id + '"' + ( String( v.id ) === String( c.variant_id ) ? ' selected' : '' ) + '>' + esc( v.label ) + '</option>'; } );
 					sel += '</select>';
 					html += '<tr data-c="' + ci + '"><td><input type="text" data-cf="label" value="' + esc( c.label ) + '" aria-label="' + esc( t.choice ) + '"></td>';
 					html += '<td><input type="text" class="small-text" inputmode="decimal" data-cf="price" value="' + esc( c.price ) + '" placeholder="0" aria-label="' + esc( t.extra ) + '"></td>';
-					html += '<td><button type="button" class="button fw-shop-addon-pic" data-pick-addon-image>' + ( c.image ? '<img src="' + esc( c.image ) + '" alt="">' : esc( t.choose ) ) + '</button>' + ( c.image_id ? ' <button type="button" class="button-link" data-clear-addon-image>' + esc( t.remove ) + '</button>' : '' ) + '</td>';
+					html += pic( c, 'image', t.choose );
+					html += pic( c, 'heap', t.cutoutNone );
 					html += '<td>' + sel + '</td>';
 					html += '<td><input type="checkbox" data-cf="off"' + ( c.off ? ' checked' : '' ) + ' aria-label="' + esc( t.offToday ) + '"></td>';
 					html += '<td><button type="button" class="button-link button-link-delete" data-remove-choice>' + esc( t.remove ) + '</button></td></tr>';
@@ -370,13 +376,13 @@
 			$addons.find( '[data-g="' + w.gi + '"] [data-cf="label"]' ).last().trigger( 'focus' );
 		} );
 		$addons.on( 'click', '[data-remove-choice]', function () { var w = where( this ); w.g.choices.splice( w.ci, 1 ); renderAddons(); } );
-		$addons.on( 'click', '[data-clear-addon-image]', function () { var w = where( this ); w.c.image_id = 0; w.c.image = ''; renderAddons(); } );
+		$addons.on( 'click', '[data-clear-addon-image]', function () { var w = where( this ), k = this.getAttribute( 'data-clear-addon-image' ) || 'image'; w.c[ k + '_id' ] = 0; w.c[ k ] = ''; renderAddons(); } );
 		$addons.on( 'click', '[data-pick-addon-image]', function () {
-			var w = where( this ), frame = wp.media( { title: t.choose, button: { text: t.use }, library: { type: 'image' }, multiple: false } );
+			var w = where( this ), k = this.getAttribute( 'data-pick-addon-image' ) || 'image', frame = wp.media( { title: t.choose, button: { text: t.use }, library: { type: 'image' }, multiple: false } );
 			frame.on( 'select', function () {
 				var a = frame.state().get( 'selection' ).first().toJSON();
-				w.c.image_id = a.id;
-				w.c.image = a.sizes && a.sizes.thumbnail ? a.sizes.thumbnail.url : a.url;
+				w.c[ k + '_id' ] = a.id;
+				w.c[ k ] = a.sizes && a.sizes.thumbnail ? a.sizes.thumbnail.url : a.url;
 				renderAddons();
 			} );
 			frame.open();

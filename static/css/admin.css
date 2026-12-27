@@ -84,7 +84,7 @@
 .fw-shop-addon-edit__head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 10px; }
 .fw-shop-addon-choices td, .fw-shop-addon-choices th { vertical-align: middle; }
 .fw-shop-addon-choices-wrap { overflow-x: auto; }
-.fw-shop-addon-choices { min-width: 760px; }
+.fw-shop-addon-choices { min-width: 880px; }
 .fw-shop-addon-choices input[data-cf="label"] { width: 100%; min-width: 140px; }
 .fw-shop-addon-choices input[data-cf="price"] { width: 80px; }
 .fw-shop-addon-choices select { width: 100%; min-width: 170px; max-width: 240px; }

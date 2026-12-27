@@ -72,6 +72,8 @@ class FW_Shop_Admin_Product {
 				'sku'         => __( 'SKU', 'fw' ),
 				'stock'       => __( 'Stock', 'fw' ),
 				'picture'     => __( 'Picture', 'fw' ),
+				'cutout'      => __( 'Cut-out (optional)', 'fw' ),
+				'cutoutNone'  => __( 'Add a cut-out', 'fw' ),
 				'variant'     => __( 'Variant', 'fw' ),
 				'sell'        => __( 'Offer it', 'fw' ),
 				'groupName'   => __( 'Group name, e.g. Toppings', 'fw' ),
@@ -123,6 +125,8 @@ class FW_Shop_Admin_Product {
 			foreach ( $g['choices'] as $ci => $c ) {
 				$img = $c['image_id'] ? wp_get_attachment_image_src( $c['image_id'], 'thumbnail' ) : null;
 				$addons[ $gi ]['choices'][ $ci ]['image'] = $img ? $img[0] : '';
+				$heap = ! empty( $c['heap_id'] ) ? wp_get_attachment_image_src( $c['heap_id'], 'thumbnail' ) : null;
+				$addons[ $gi ]['choices'][ $ci ]['heap']  = $heap ? $heap[0] : '';
 				$addons[ $gi ]['choices'][ $ci ]['price'] = $c['price'] > 0 ? FW_Shop_Settings::plain( $c['price'] ) : '';
 			}
 		}

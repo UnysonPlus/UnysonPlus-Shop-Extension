@@ -14,6 +14,15 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.7 - Add to cart on the Products element's cards. A new "Add to cart button" setting (off by
+ *         default) puts Add to cart on each card whose product has nothing to choose: one goes in the
+ *         cart without leaving the page, the button reads Added and the header's cart counts up. Products
+ *         with options or add-ons get "Choose options" (their page) instead; nothing shows while the shop
+ *         is not selling, the price is hidden or the product is out of stock. FW_Shop_Render::card_button().
+ *         Also: an optional cut-out picture on each add-on choice (heap_id), a see-through picture of the
+ *         choice alone for elements that draw the picks onto the product, such as the Product Builder; set
+ *         in the product's Add-ons table and carried by the Shop JSON and Starter Sites.
+ *
  * 1.0.6 - A Shop Cart element for the header (and footer). Theme Settings > Header > Add element
  *         > Shop Cart puts a cart icon with an item-count badge in the header. A click opens a
  *         small cart under it (each line with its picture, options and add-ons, a Remove button,
@@ -95,7 +104,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.6';
+$manifest['version']    = '1.0.7';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

@@ -78,6 +78,7 @@ class FW_Shop_Render {
 			'placing'     => __( 'Placing your order…', 'fw' ),
 			'requoted'    => __( 'The delivery and total have been updated for your address. Please check them and place your order again.', 'fw' ),
 			'failedCart'  => __( 'That could not be added. Please try again.', 'fw' ),
+			'added'       => __( 'Added', 'fw' ),
 			'failedOrder' => __( 'Your order could not be placed. Please check your connection and try again.', 'fw' ),
 		) );
 	}
@@ -172,12 +173,14 @@ class FW_Shop_Render {
 	 * One product as a card.
 	 *
 	 * @param array $product
-	 * @param array $args heading_tag (h3), show_price, show_category, show_excerpt, image_size
+	 * @param array $args heading_tag (h3), show_price, show_category, show_excerpt, image_size, add_button
+	 *                    (false; true puts "Add to cart" on products with nothing to choose, and "Choose
+	 *                    options" on the rest), add_label, options_label
 	 *
 	 * @return string
 	 */
 	public static function card( array $product, array $args = array() ) {
-		$args = array_merge( array( 'heading_tag' => 'h3', 'show_price' => true, 'show_category' => false, 'show_excerpt' => false, 'image_size' => 'medium_large' ), $args );
+		$args = array_merge( array( 'heading_tag' => 'h3', 'show_price' => true, 'show_category' => false, 'show_excerpt' => false, 'image_size' => 'medium_large', 'add_button' => false, 'add_label' => '', 'options_label' => '' ), $args );
 		$tag  = in_array( $args['heading_tag'], array( 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), true ) ? $args['heading_tag'] : 'h3';
 		$img  = $product['image_id'] ? wp_get_attachment_image( $product['image_id'], $args['image_size'], false, array( 'loading' => 'lazy' ) ) : '';
 		$flag = '';
@@ -200,6 +203,7 @@ class FW_Shop_Render {
 			$price = self::price_html( $product );
 			$html .= '' !== $price ? '<p class="fw-shop-card__price">' . $price . '</p>' : '';
 		}
+		$html .= ! empty( $args['add_button'] ) ? self::card_button( $product, $args ) : '';
 		$html .= '</div></article>';
 		/**
 		 * Filters a product card's HTML.
@@ -209,6 +213,32 @@ class FW_Shop_Render {
 		 * @param array  $args
 		 */
 		return (string) apply_filters( 'unysonplus_shop_card', $html, $product, $args );
+	}
+
+	/**
+	 * A card's button: "Add to cart" for a product with nothing to choose (no options, no add-ons),
+	 * "Choose options" (to its page) for the rest. Nothing while the shop is not selling, the price is
+	 * hidden, or it is out of stock (the card's flag says so).
+	 *
+	 * @param array $product
+	 * @param array $args add_label, options_label
+	 *
+	 * @return string
+	 */
+	public static function card_button( array $product, array $args = array() ) {
+		if ( ! FW_Shop_Settings::selling() || ! FW_Shop_Catalog_Mode::shows_price( $product ) || ! $product['in_stock'] ) {
+			return '';
+		}
+		$add  = '' !== trim( (string) ( $args['add_label'] ?? '' ) ) ? (string) $args['add_label'] : __( 'Add to cart', 'fw' );
+		$pick = '' !== trim( (string) ( $args['options_label'] ?? '' ) ) ? (string) $args['options_label'] : __( 'Choose options', 'fw' );
+		$v    = FW_Shop_Products::default_variant( $product );
+		if ( $product['has_options'] || $product['has_addons'] || ! $v || 'out' === $v['status'] ) {
+			/* translators: %s: product name */
+			return '<p class="fw-shop-card__actions"><a class="btn btn-secondary-outline fw-shop-card__add" href="' . esc_url( $product['url'] ) . '" aria-label="' . esc_attr( sprintf( __( '%1$s: %2$s', 'fw' ), $pick, $product['title'] ) ) . '">' . esc_html( $pick ) . '</a></p>';
+		}
+		/* translators: 1: "Add to cart", 2: product name */
+		return '<p class="fw-shop-card__actions"><button type="button" class="btn btn-primary fw-shop-card__add" data-fw-shop-card-add="' . (int) $v['id'] . '" data-label="' . esc_attr( $add ) . '" aria-label="' . esc_attr( sprintf( __( '%1$s: %2$s', 'fw' ), $add, $product['title'] ) ) . '">' . esc_html( $add ) . '</button>'
+			. '<span class="fw-shop-card__note" role="status" aria-live="polite"></span></p>';
 	}
 
 	/**

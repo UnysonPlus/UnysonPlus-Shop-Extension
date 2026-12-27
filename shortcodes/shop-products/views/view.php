@@ -38,6 +38,9 @@ $fw_shop_grid = FW_Shop_Render::grid( array(
 	'show_category' => $fw_shop_on( 'show_category', 'no' ),
 	'show_excerpt'  => $fw_shop_on( 'show_excerpt', 'no' ),
 	'image_size'    => (string) $fw_shop_att( 'image_size', 'medium_large' ),
+	'add_button'    => $fw_shop_on( 'add_button', 'no' ),
+	'add_label'     => (string) $fw_shop_att( 'add_label', '' ),
+	'options_label' => (string) $fw_shop_att( 'options_label', '' ),
 ) );
 
 if ( '' === $fw_shop_grid ) {

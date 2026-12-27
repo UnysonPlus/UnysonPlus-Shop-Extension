@@ -13,6 +13,15 @@
 .fw-shop-card__title { margin: 0 0 4px; font-size: 1.05em; line-height: 1.3; }
 .fw-shop-card__title a { color: inherit; text-decoration: none; }
 .fw-shop-card__title a:hover, .fw-shop-card__title a:focus-visible { color: var(--color-primary, #0d6efd); }
+.fw-shop-card__body { display: flex; flex-direction: column; flex: 1; }
+.fw-shop-card__actions { margin: auto 0 0; padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.fw-shop-card__add { width: 100%; justify-content: center; text-align: center; }
+.fw-shop-card__add[aria-busy="true"] { opacity: .7; cursor: progress; }
+.fw-shop-card__note { font-size: .85em; min-height: 0; }
+.fw-shop-card__note:empty { display: none; }
+.fw-shop-card__note.is-error { color: #b3261e; }
+.fw-shop-card__note.is-ok { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fw-shop-card__actions { position: relative; }
 .fw-shop-card__excerpt { margin: 0 0 6px; font-size: .92em; opacity: .8; }
 .fw-shop-card__price { margin: 0; }
 

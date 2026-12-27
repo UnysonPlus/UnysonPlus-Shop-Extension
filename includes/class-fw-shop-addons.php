@@ -9,7 +9,7 @@
  * Stored in the product's meta `_fw_shop` → `addons`:
  *
  *   [ { key, name, min, max (0 = no limit), free (picks included in the price), repeat 0|1 (a choice
- *       may be picked more than once), choices: [ { key, label, price, image_id, variant_id (its
+ *       may be picked more than once), choices: [ { key, label, price, image_id, heap_id (an optional cut-out), variant_id (its
  *       stock is drawn from that variant, e.g. the single bun), off 0|1 ("out today") } ] } ]
  *
  * What a customer picked ("picks") is { group key: { choice key: how many } }. The browser sends
@@ -61,6 +61,9 @@ class FW_Shop_Addons {
 					'label'      => substr( $label, 0, 80 ),
 					'price'      => null !== $price && $price > 0 ? FW_Shop_Settings::round( $price ) : 0.0,
 					'image_id'   => max( 0, (int) ( $c['image_id'] ?? 0 ) ),
+					// Optional: a see-through cut-out of the choice, for elements that draw it on a picture
+					// of the product (the Product Builder). They use the photo when there is none.
+					'heap_id'    => max( 0, (int) ( $c['heap_id'] ?? 0 ) ),
 					'variant_id' => max( 0, (int) ( $c['variant_id'] ?? 0 ) ),
 					'off'        => empty( $c['off'] ) ? 0 : 1,
 				);
