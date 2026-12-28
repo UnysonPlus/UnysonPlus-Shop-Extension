@@ -539,6 +539,23 @@ class FW_Shop_Admin {
 						</tr>
 					</table>
 				</div>
+
+				<div class="fw-shop-panel">
+					<h2><?php esc_html_e( 'Packing slips', 'fw' ); ?></h2>
+					<p class="description"><?php esc_html_e( 'Printed from an order, or for several orders at once from Shop → Orders. Invoices are made by Payments (Payments → Tax and invoices).', 'fw' ); ?></p>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><label for="fw-shop-slip_address"><?php esc_html_e( 'Return address', 'fw' ); ?></label></th>
+							<td><textarea id="fw-shop-slip_address" name="s[slip_address]" rows="3" class="regular-text" maxlength="500"><?php echo esc_textarea( (string) $s['slip_address'] ); ?></textarea>
+								<p class="description"><?php esc_html_e( 'Printed under "From". Empty: the seller address from Payments, when there is one.', 'fw' ); ?></p></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="fw-shop-slip_note"><?php esc_html_e( 'Note at the bottom', 'fw' ); ?></label></th>
+							<td><textarea id="fw-shop-slip_note" name="s[slip_note]" rows="2" class="regular-text" maxlength="500" placeholder="<?php esc_attr_e( 'Thank you for your order!', 'fw' ); ?>"><?php echo esc_textarea( (string) $s['slip_note'] ); ?></textarea>
+								<p class="description"><?php esc_html_e( 'A thank-you, or how to send something back.', 'fw' ); ?></p></td>
+						</tr>
+					</table>
+				</div>
 				<?php endif; ?>
 
 				<div class="fw-shop-panel">

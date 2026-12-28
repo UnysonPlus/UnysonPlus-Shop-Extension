@@ -95,3 +95,6 @@
 .fw-shop-refunds li { padding: 8px 0; border-bottom: 1px solid #f0f0f1; }
 .fw-shop-refund-form .fw-shop-table { margin-bottom: 12px; }
 .fw-shop-refund-form .fw-shop-table input[type=number] { width: 70px; }
+.fw-shop-papers { margin: 0 0 8px; padding: 0; list-style: none; }
+.fw-shop-papers li { padding: 6px 0; border-bottom: 1px solid #f0f0f1; }
+.fw-shop-slips-form .tablenav.top { height: auto; margin: 6px 0 8px; }

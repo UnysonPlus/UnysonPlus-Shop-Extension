@@ -21,6 +21,7 @@
  *   guest_checkout yes|no      whether someone can buy without an account
  *   order_email                who is told about a new order; order_prefix the start of an order number
  *   terms_url                  a page the buyer must agree to; ship_to the countries delivered to ('' = all)
+ *   slip_address, slip_note    the return address and the closing line printed on packing slips
  */
 class FW_Shop_Settings {
 
@@ -66,6 +67,8 @@ class FW_Shop_Settings {
 			'order_prefix'    => 'S-',
 			'terms_url'       => '',
 			'ship_to'         => '',
+			'slip_address'    => '',
+			'slip_note'       => '',
 			'shop_base'       => $taken ? 'catalog' : 'shop',
 			'product_base'    => $taken ? 'catalog-item' : 'product',
 			'category_base'   => $taken ? 'catalog-category' : 'product-category',
@@ -126,6 +129,12 @@ class FW_Shop_Settings {
 		}
 		if ( isset( $v['order_prefix'] ) ) {
 			$out['order_prefix'] = substr( preg_replace( '~[^A-Za-z0-9_/#-]~', '', (string) $v['order_prefix'] ), 0, 12 );
+		}
+		if ( isset( $v['slip_address'] ) ) {
+			$out['slip_address'] = substr( sanitize_textarea_field( (string) $v['slip_address'] ), 0, 500 );
+		}
+		if ( isset( $v['slip_note'] ) ) {
+			$out['slip_note'] = substr( sanitize_textarea_field( (string) $v['slip_note'] ), 0, 500 );
 		}
 		if ( isset( $v['terms_url'] ) ) {
 			$out['terms_url'] = esc_url_raw( trim( (string) $v['terms_url'] ) );

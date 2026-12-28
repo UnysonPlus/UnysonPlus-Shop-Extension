@@ -14,6 +14,15 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.13 - Packing slips and invoices. An order's new Papers panel prints its packing slip (the
+ *         address to send to, the return address, every physical item with its variant, add-ons,
+ *         SKU and a tick box, no prices; refunded items are left out of the count) and lists the
+ *         invoice and credit notes Payments made for it. An order paid before invoices were
+ *         switched on gets a Make the invoice button. Shop → Orders prints the slips of the ticked
+ *         orders, each on its own page. Two new settings, slip_address and slip_note. New
+ *         FW_Shop_Documents, filters unysonplus_shop_packing_slip_items and
+ *         unysonplus_shop_packing_slip_html.
+ *
  * 1.0.11 - Seats. A product can sell seat by seat (one product per performance): a Seating plan
  *         box takes price bands and the rows as plain text ("B 1-16 gap 8 band Premium
  *         restricted 1,16 wheelchair 3 companion 4 house 9-10"), with sections, aisles, offsets,
@@ -130,7 +139,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.12';
+$manifest['version']    = '1.0.13';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

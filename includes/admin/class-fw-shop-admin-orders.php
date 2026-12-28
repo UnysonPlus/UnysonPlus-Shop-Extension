@@ -118,14 +118,21 @@ class FW_Shop_Admin_Orders {
 				<input id="fw-shop-ord-s" type="search" name="s" value="<?php echo esc_attr( $args['search'] ); ?>" placeholder="<?php esc_attr_e( 'Order number, name, email or phone', 'fw' ); ?>">
 				<button class="button"><?php esc_html_e( 'Search', 'fw' ); ?></button>
 			</form>
+			<form method="get" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" target="_blank" class="fw-shop-slips-form">
+			<input type="hidden" name="action" value="<?php echo esc_attr( FW_Shop_Documents::ACTION ); ?>">
+			<?php wp_nonce_field( FW_Shop_Documents::ACTION, '_wpnonce', false ); ?>
+			<?php if ( $rows ) : ?>
+			<div class="tablenav top"><div class="alignleft actions"><button class="button" name="print" value="1"><?php esc_html_e( 'Print packing slips', 'fw' ); ?></button> <span class="description"><?php esc_html_e( 'for the orders you tick (each on its own page)', 'fw' ); ?></span></div></div>
+			<?php endif; ?>
 			<table class="wp-list-table widefat striped fw-shop-table">
-				<thead><tr><th><?php esc_html_e( 'Order', 'fw' ); ?></th><th><?php esc_html_e( 'Customer', 'fw' ); ?></th><th><?php esc_html_e( 'Status', 'fw' ); ?></th><th class="fw-shop-num"><?php esc_html_e( 'Total', 'fw' ); ?></th><th><?php esc_html_e( 'Paid with', 'fw' ); ?></th><th><?php esc_html_e( 'Delivery', 'fw' ); ?></th><th><?php esc_html_e( 'Placed', 'fw' ); ?></th></tr></thead>
+				<thead><tr><td class="manage-column check-column"><label class="screen-reader-text" for="fw-shop-ord-all"><?php esc_html_e( 'Select all', 'fw' ); ?></label><input id="fw-shop-ord-all" type="checkbox" onclick="var c=this.checked;this.closest('table').querySelectorAll('tbody input[type=checkbox]').forEach(function(i){i.checked=c;});"></td><th><?php esc_html_e( 'Order', 'fw' ); ?></th><th><?php esc_html_e( 'Customer', 'fw' ); ?></th><th><?php esc_html_e( 'Status', 'fw' ); ?></th><th class="fw-shop-num"><?php esc_html_e( 'Total', 'fw' ); ?></th><th><?php esc_html_e( 'Paid with', 'fw' ); ?></th><th><?php esc_html_e( 'Delivery', 'fw' ); ?></th><th><?php esc_html_e( 'Placed', 'fw' ); ?></th></tr></thead>
 				<tbody>
 					<?php if ( ! $rows ) : ?>
-						<tr><td colspan="7" class="fw-shop-empty"><?php echo esc_html( '' !== $args['search'] ? __( 'No order matches.', 'fw' ) : ( 'open' === $current ? __( 'Nothing to do: no order is waiting to be packed, sent or paid.', 'fw' ) : __( 'No orders here yet.', 'fw' ) ) ); ?></td></tr>
+						<tr><td colspan="8" class="fw-shop-empty"><?php echo esc_html( '' !== $args['search'] ? __( 'No order matches.', 'fw' ) : ( 'open' === $current ? __( 'Nothing to do: no order is waiting to be packed, sent or paid.', 'fw' ) : __( 'No orders here yet.', 'fw' ) ) ); ?></td></tr>
 					<?php endif; ?>
 					<?php foreach ( $rows as $o ) : ?>
 						<tr>
+							<th scope="row" class="check-column"><label class="screen-reader-text" for="fw-shop-ord-<?php echo (int) $o['id']; ?>"><?php echo esc_html( sprintf( __( 'Select order %s', 'fw' ), $o['number'] ) ); ?></label><input id="fw-shop-ord-<?php echo (int) $o['id']; ?>" type="checkbox" name="orders[]" value="<?php echo (int) $o['id']; ?>"></th>
 							<td><strong><a class="row-title" href="<?php echo esc_url( FW_Shop_Orders::admin_url( $o['id'] ) ); ?>"><?php echo esc_html( $o['number'] ); ?></a></strong></td>
 							<td><?php echo esc_html( $o['name'] ); ?><br><span class="description"><?php echo esc_html( $o['email'] ); ?></span></td>
 							<td><?php echo self::tag( $o['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
@@ -137,6 +144,7 @@ class FW_Shop_Admin_Orders {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+			</form>
 			<?php
 			$pages = (int) ceil( $total / 30 );
 			if ( $pages > 1 ) {
@@ -174,7 +182,7 @@ class FW_Shop_Admin_Orders {
 		);
 		$pay    = $o['charge_id'] && class_exists( 'FW_Payments_Admin' ) ? admin_url( 'admin.php?page=' . FW_Payments_Admin::MENU . '&payment=' . $o['charge_id'] ) : '';
 		$events = FW_Shop_Orders::events( $o['id'] );
-		$labels = FW_Shop_Orders::statuses() + array( 'email' => __( 'Email sent', 'fw' ), 'refund' => __( 'Refund', 'fw' ), 'note' => __( 'Note', 'fw' ), 'tracking' => __( 'Tracking', 'fw' ), 'created' => __( 'Order placed', 'fw' ) );
+		$labels = FW_Shop_Orders::statuses() + array( 'email' => __( 'Email sent', 'fw' ), 'refund' => __( 'Refund', 'fw' ), 'note' => __( 'Note', 'fw' ), 'tracking' => __( 'Tracking', 'fw' ), 'created' => __( 'Order placed', 'fw' ), 'invoice' => __( 'Invoice made', 'fw' ) );
 		$emails = FW_Shop_Emails::types();
 		?>
 		<div class="wrap fw-shop-admin">
@@ -310,6 +318,7 @@ class FW_Shop_Admin_Orders {
 							<p><a href="<?php echo esc_url( $pay ); ?>"><?php esc_html_e( 'Open the payment', 'fw' ); ?></a></p>
 						<?php endif; ?>
 					</div>
+					<?php self::documents_panel( $o ); ?>
 					<?php if ( '' !== $o['note'] ) : ?>
 						<div class="fw-shop-panel">
 							<h2><?php esc_html_e( 'The buyer\'s note', 'fw' ); ?></h2>
@@ -318,6 +327,42 @@ class FW_Shop_Admin_Orders {
 					<?php endif; ?>
 				</div>
 			</div>
+		</div>
+		<?php
+	}
+
+	/** The Papers panel: the packing slip, and the invoice and credit notes from Payments. */
+	private static function documents_panel( array $o ) {
+		$docs = FW_Shop_Documents::invoices( $o );
+		?>
+		<div class="fw-shop-panel" id="fw-shop-papers">
+			<h2><?php esc_html_e( 'Papers', 'fw' ); ?></h2>
+			<?php if ( $o['needs_ship'] ) : ?>
+				<p><a class="button" href="<?php echo esc_url( FW_Shop_Documents::slip_url( array( $o['id'] ) ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Print the packing slip', 'fw' ); ?></a></p>
+			<?php endif; ?>
+			<?php if ( $docs ) : ?>
+				<ul class="fw-shop-papers">
+					<?php foreach ( $docs as $d ) : ?>
+						<li><a href="<?php echo esc_url( $d['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( sprintf( 'credit' === $d['type'] ? __( 'Credit note %s', 'fw' ) : __( 'Invoice %s', 'fw' ), $d['number'] ) ); ?></a>
+							<span class="description"> · <?php echo esc_html( FW_Shop_Settings::money( $d['amount'], $d['currency'] ) ); ?> · <?php echo esc_html( mysql2date( get_option( 'date_format' ), $d['issued_at'] ) ); ?></span></li>
+					<?php endforeach; ?>
+				</ul>
+				<p class="description"><?php esc_html_e( 'The buyer gets the invoice link in their emails and on their order page.', 'fw' ); ?></p>
+			<?php elseif ( FW_Shop_Documents::can_make_invoice( $o ) ) : ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="fw_shop_order">
+					<input type="hidden" name="order" value="<?php echo (int) $o['id']; ?>">
+					<?php wp_nonce_field( 'fw_shop_order_' . $o['id'] ); ?>
+					<p class="description"><?php esc_html_e( 'No invoice yet: this order was paid before invoices were switched on.', 'fw' ); ?></p>
+					<p><button class="button" name="do" value="invoice"><?php esc_html_e( 'Make the invoice', 'fw' ); ?></button></p>
+				</form>
+			<?php elseif ( ! $o['charge_id'] ) : ?>
+				<p class="description"><?php echo esc_html( $o['total'] > 0 ? __( 'No invoice: the order has no payment yet.', 'fw' ) : __( 'No invoice: there was nothing to pay.', 'fw' ) ); ?></p>
+			<?php elseif ( ! FW_Shop_Documents::invoices_on() ) : ?>
+				<p class="description"><?php echo wp_kses( sprintf( __( 'Invoices are off. Switch them on in <a href="%s">Payments → Tax and invoices</a>: every payment from then on gets a numbered invoice.', 'fw' ), esc_url( admin_url( 'admin.php?page=fw-payments-tax' ) ) ), array( 'a' => array( 'href' => true ) ) ); ?></p>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'The invoice is made when the payment arrives.', 'fw' ); ?></p>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -452,6 +497,14 @@ class FW_Shop_Admin_Orders {
 					$ok  = true;
 					$msg = __( 'Note added.', 'fw' );
 				}
+				break;
+			case 'invoice':
+				$doc = FW_Shop_Documents::make_invoice( $o );
+				if ( is_wp_error( $doc ) ) {
+					self::back( self::PAGE, $doc->get_error_message(), $to, true );
+				}
+				$ok  = true;
+				$msg = sprintf( __( 'Invoice %s made.', 'fw' ), $doc['number'] );
 				break;
 			case 'refund':
 				$r = FW_Shop_Refunds::make( $id, array(

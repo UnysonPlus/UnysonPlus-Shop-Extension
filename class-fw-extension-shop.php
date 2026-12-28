@@ -25,6 +25,7 @@
  *   Cart        what a visitor wants; it stores no prices  (FW_Shop_Cart)
  *   Checkout    cart to order to payment, and what follows a payment (FW_Shop_Checkout)
  *   Emails      what the buyer and the shop are told       (FW_Shop_Emails)
+ *   Documents   packing slips, and the order's invoice from Payments (FW_Shop_Documents)
  *   Pages / Rest   the cart, checkout and order pages, and their API
  *
  * No payment code is here. The checkout asks the shared Payments extension, which the shop
@@ -53,6 +54,7 @@ class FW_Extension_Shop extends FW_Extension {
 		require_once $dir . 'class-fw-shop-cart.php';
 		require_once $dir . 'class-fw-shop-checkout.php';
 		require_once $dir . 'class-fw-shop-refunds.php';
+		require_once $dir . 'class-fw-shop-documents.php';
 		require_once $dir . 'class-fw-shop-emails.php';
 		require_once $dir . 'class-fw-shop-render.php';
 		require_once $dir . 'class-fw-shop-pages.php';
@@ -75,6 +77,7 @@ class FW_Extension_Shop extends FW_Extension {
 		FW_Shop_Seats::init();
 		FW_Shop_Starter_Site::init();
 		FW_Shop_Header_Cart::init();
+		FW_Shop_Documents::init();
 
 		if ( is_admin() ) {
 			require_once $dir . 'admin/class-fw-shop-admin.php';
