@@ -30,9 +30,17 @@ class FW_Shop_Starter_Site {
 			'export'    => array( __CLASS__, 'export' ),
 			'import'    => array( __CLASS__, 'import' ),
 			'describe'  => array( __CLASS__, 'describe' ),
-			'terms'     => array( 'shop_products' => array( 'categories' => FW_Shop_Products::CATEGORY ) ),
-			'posts'     => array( 'shop_product_form' => array( 'products' => FW_Shop_Products::POST_TYPE ) ),
+			'terms'     => array(),
+			'posts'     => array(),
 		);
+		// Elements that pick products or categories by id, so a Starter Site carries the picks across
+		// (some are Shortcodes Library downloads; a key for an element a site lacks does nothing).
+		foreach ( array( 'shop_product_form', 'product_wall', 'product_arc', 'weigh_scale' ) as $sc ) {
+			$parts['shop']['posts'][ $sc ] = array( 'products' => FW_Shop_Products::POST_TYPE );
+		}
+		foreach ( array( 'shop_products', 'product_wall', 'product_arc', 'weigh_scale', 'menu_book' ) as $sc ) {
+			$parts['shop']['terms'][ $sc ] = array( 'categories' => FW_Shop_Products::CATEGORY );
+		}
 		return $parts;
 	}
 

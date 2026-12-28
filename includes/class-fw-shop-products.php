@@ -116,10 +116,18 @@ class FW_Shop_Products {
 		) );
 	}
 
-	/** @internal New addresses only work after WordPress rebuilds its rules. */
+	/**
+	 * @internal New addresses only work after WordPress rebuilds its rules: after the shop's
+	 * settings are saved, and once whenever the shop's version or its addresses change (a new
+	 * install, an update, or WooCommerce switched on or off, which moves the default bases).
+	 */
 	public static function _maybe_flush() {
-		if ( get_option( 'fw_ext_shop_flush' ) ) {
+		$s   = FW_Shop_Settings::all();
+		$ext = function_exists( 'fw_ext' ) ? fw_ext( 'shop' ) : null;
+		$sig = implode( '|', array( $ext ? $ext->manifest->get_version() : '', $s['shop_base'], $s['product_base'], $s['category_base'] ) );
+		if ( get_option( 'fw_ext_shop_flush' ) || get_option( 'fw_ext_shop_rewrite_sig' ) !== $sig ) {
 			delete_option( 'fw_ext_shop_flush' );
+			update_option( 'fw_ext_shop_rewrite_sig', $sig, true );
 			flush_rewrite_rules( false );
 		}
 	}
