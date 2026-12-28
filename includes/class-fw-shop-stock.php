@@ -168,9 +168,37 @@ class FW_Shop_Stock {
 
 	/* ------------------------------------------------------------------ What can be bought */
 
+	/** @var array variant id => qty held, read by prime_held() for this request (cleared by every hold change). */
+	private static $held = array();
+
+	/**
+	 * Read what is held for many variants in one query, so held() needs none for them (a product
+	 * with hundreds of variants, such as a seating plan, is read in two queries instead of hundreds).
+	 *
+	 * @param int[] $ids
+	 */
+	public static function prime_held( array $ids ) {
+		global $wpdb;
+		$ids = array_values( array_diff( array_filter( array_map( 'intval', $ids ) ), array_keys( self::$held ) ) );
+		if ( count( $ids ) < 2 ) {
+			return;
+		}
+		$t    = FW_Shop_Installer::table( 'holds' );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT variant_id, SUM(qty) AS q FROM {$t} WHERE variant_id IN (" . implode( ',', $ids ) . ") AND expires_at > %s GROUP BY variant_id", current_time( 'mysql' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		foreach ( $ids as $id ) {
+			self::$held[ $id ] = 0;
+		}
+		foreach ( (array) $rows as $r ) {
+			self::$held[ (int) $r->variant_id ] = (int) $r->q;
+		}
+	}
+
 	/** @return int How many of a variant are set aside for customers who are paying now. */
 	public static function held( $variant_id ) {
 		global $wpdb;
+		if ( isset( self::$held[ (int) $variant_id ] ) ) {
+			return self::$held[ (int) $variant_id ];
+		}
 		$t = FW_Shop_Installer::table( 'holds' );
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE( SUM(qty), 0 ) FROM {$t} WHERE variant_id = %d AND expires_at > %s", (int) $variant_id, current_time( 'mysql' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL
 	}
@@ -249,6 +277,7 @@ class FW_Shop_Stock {
 		if ( '' === $token ) {
 			return new WP_Error( 'fw_shop_stock', 'A hold needs a token.' );
 		}
+		self::$held = array();
 		$lock = 'fw_shop_hold_' . $variant_id;
 		// One at a time per variant, so two customers cannot both be promised the last one.
 		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) );
@@ -276,6 +305,7 @@ class FW_Shop_Stock {
 	public static function release( $token ) {
 		global $wpdb;
 		$wpdb->delete( FW_Shop_Installer::table( 'holds' ), array( 'token' => (string) $token ) );
+		self::$held = array();
 		FW_Shop_Products::forget();
 	}
 
@@ -293,6 +323,7 @@ class FW_Shop_Stock {
 		$t    = FW_Shop_Installer::table( 'holds' );
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE token = %s", (string) $token ) ); // phpcs:ignore WordPress.DB.PreparedSQL
 		$n    = 0;
+		self::$held = array();
 		foreach ( (array) $rows as $h ) {
 			// Deleting first makes this the one request that takes the stock.
 			if ( ! $wpdb->delete( $t, array( 'id' => (int) $h->id ) ) ) {
@@ -313,6 +344,7 @@ class FW_Shop_Stock {
 		global $wpdb;
 		$t = FW_Shop_Installer::table( 'holds' );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$t} WHERE expires_at <= %s", current_time( 'mysql' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		self::$held = array();
 	}
 
 	/* ------------------------------------------------------------------ History */

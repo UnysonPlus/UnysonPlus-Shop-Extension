@@ -14,6 +14,18 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.11 - Seats. A product can sell seat by seat (one product per performance): a Seating plan
+ *         box takes price bands and the rows as plain text ("B 1-16 gap 8 band Premium
+ *         restricted 1,16 wheelchair 3 companion 4 house 9-10"), with sections, aisles, offsets,
+ *         standing room bought by count, a seat limit per order and a copy from another
+ *         performance. Saving makes one variant per seat (stock 1), so the checkout hold, the sale
+ *         and the refund restock work unchanged; a sold seat is never removed without asking.
+ *         New FW_Shop_Seats (parse, plan, generate, copy, map, add) and public REST
+ *         GET fw-shop/v1/seats (free / taken per seat, never who bought it) and POST seats/add,
+ *         for the Seat Map element. Also: a product is read in two queries however many variants
+ *         it has (FW_Shop_Stock::prime_held), and a product with more than 200 variants no longer
+ *         loses the rest when it is saved in the editor.
+ *
  * 1.0.9 - Refunds from the order screen. A Refund panel picks the items and how many, the
  *         delivery, and works out the amount (each item's share after the discount, plus tax
  *         added on top), which can be changed. The money goes back through the payment
@@ -118,7 +130,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.10';
+$manifest['version']    = '1.0.11';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

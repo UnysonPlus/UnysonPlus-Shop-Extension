@@ -173,6 +173,7 @@ class FW_Shop_Products {
 			'download_limit' => 0,
 			'download_days'  => 0,
 			'addons'         => array(),
+			'seats'          => array(),
 		);
 	}
 
@@ -213,7 +214,9 @@ class FW_Shop_Products {
 		$meta     = self::meta( $id );
 		$sale_on  = self::sale_runs( $meta );
 		$variants = array();
-		foreach ( FW_Shop_Variants::for_product( $id ) as $v ) {
+		$rows     = FW_Shop_Variants::for_product( $id );
+		FW_Shop_Stock::prime_held( wp_list_pluck( $rows, 'id' ) );
+		foreach ( $rows as $v ) {
 			$v['on_sale']   = $sale_on && null !== $v['sale_price'] && $v['sale_price'] < $v['price'];
 			$v['current']   = $v['on_sale'] ? $v['sale_price'] : $v['price'];
 			$v['available'] = FW_Shop_Stock::available( $v, $meta );
@@ -554,6 +557,7 @@ class FW_Shop_Products {
 		$out['download_limit'] = max( 0, (int) ( $m['download_limit'] ?? 0 ) );
 		$out['download_days']  = max( 0, (int) ( $m['download_days'] ?? 0 ) );
 		$out['addons']         = FW_Shop_Addons::clean( $m['addons'] ?? array() );
+		$out['seats']          = class_exists( 'FW_Shop_Seats' ) && ! empty( $m['seats'] ) ? FW_Shop_Seats::clean( $m['seats'] ) : array();
 		return $out;
 	}
 

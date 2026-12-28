@@ -134,6 +134,7 @@ class FW_Shop_Import_Export {
 			'files'          => $files,
 			'variants'       => $variants,
 			'addons'         => self::addons_out( $p['addons'] ),
+			'seats'          => $p['seats'] ? $p['seats'] : (object) array(),
 			'fields'         => (object) $fields,
 		);
 	}
@@ -410,7 +411,7 @@ class FW_Shop_Import_Export {
 				continue;
 			}
 			$data = array();
-			foreach ( array( 'title', 'content', 'excerpt', 'order', 'type', 'featured', 'manage_stock', 'low_stock', 'backorders', 'weight', 'length', 'width', 'height', 'sale_from', 'sale_to', 'price_hidden', 'download_limit', 'download_days', 'categories', 'tags' ) as $k ) {
+			foreach ( array( 'title', 'content', 'excerpt', 'order', 'type', 'featured', 'manage_stock', 'low_stock', 'backorders', 'weight', 'length', 'width', 'height', 'sale_from', 'sale_to', 'price_hidden', 'download_limit', 'download_days', 'categories', 'tags', 'seats' ) as $k ) {
 				if ( array_key_exists( $k, $p ) ) {
 					$data[ $k ] = $p[ $k ];
 				}
