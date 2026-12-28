@@ -139,7 +139,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.13';
+$manifest['version']    = '1.0.14';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 
