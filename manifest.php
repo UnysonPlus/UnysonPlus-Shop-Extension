@@ -14,6 +14,14 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.16 - One cart for every element that sells. shop.js now offers window.fwShopCart:
+ *         add( lines, opts ) adds one or several variants (one after another), sets every cart
+ *         count on the page, sends fw-shop-cart-added, flies a picture (opts.fly) or an icon
+ *         (opts.icon) to the header's cart, bumps it, and opens the header's cart when asked
+ *         (opts.open); post( path, body ) calls the Shop's REST API with its key; fly, flyIcon,
+ *         bump, target, open and count are there on their own too. Less motion: nothing flies.
+ *         The Library's selling elements use it instead of seven copies of their own.
+ *
  * 1.0.15 - The shop's own words. Two settings: shop_title (the shop page's heading, and its
  *         browser title through the post_type_archive_title filter; a category page now heads
  *         itself with the category's plain name) and add_label (the product page's "Add to cart"
@@ -147,7 +155,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.15';
+$manifest['version']    = '1.0.16';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

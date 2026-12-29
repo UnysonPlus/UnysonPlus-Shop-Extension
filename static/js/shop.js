@@ -499,6 +499,132 @@
 		} ).catch( function () { done( false, cfg.failedCart ); } );
 	} );
 
+	/* ---------------------------------------------------------------- The cart, for other elements
+
+	   window.fwShopCart is what every element that sells (Product Stage, Product Wall, Book Shelf, Menu Book, Weigh
+	   Scale, Seat Map and others) uses to add to the cart, so they all behave alike:
+	     add( lines, opts ) -> Promise of the Shop's answer. lines: a variant id, { variant, qty }, or a list of them
+	       (added one after another). The cart count on the page is set, and "fw-shop-cart-added" is sent from
+	       opts.from (or the document). opts.fly: a picture to fly to the cart (opts.flyOpts: max width, part, x, turn, and
+	       cut: true for a see-through picture, cls: a class of your own); opts.icon + opts.from: an icon that
+	       rides up from opts.from instead; opts.open: open the header's cart afterwards (when it can be seen).
+	     post( path, body ): a call to the Shop's REST API with its key (e.g. "seats/add").
+	     fly( img, opts ), flyIcon( from, url ): the flights alone; both bump the cart and return a Promise.
+	     target(): the cart count that can be seen (the header's first), or null. open(): open the header's cart.
+	     count( n ): set every cart count on the page.
+	   With less motion nothing flies; the cart count just bumps. */
+	function reduced() {
+		return !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
+	}
+	function cartTarget() {
+		var to = null;
+		[].some.call( document.querySelectorAll( '[data-fw-shop-count]' ), function ( c ) {
+			var t = c.closest( 'a,button' ) || c, r = t.getBoundingClientRect();
+			if ( r.width && r.height && r.bottom > 0 && r.top < window.innerHeight ) { to = t; return true; }
+			return false;
+		} );
+		return to;
+	}
+	function bump( to ) {
+		to = to || cartTarget();
+		if ( ! to ) { return; }
+		to.classList.remove( 'fw-shop-bump' );
+		void to.offsetWidth;
+		to.classList.add( 'fw-shop-bump' );
+		setTimeout( function () { to.classList.remove( 'fw-shop-bump' ); }, 560 );
+	}
+	function fly( img, opts ) {
+		opts = opts || {};
+		return new Promise( function ( resolve ) {
+			var to = cartTarget();
+			if ( ! to || ! img || ! img.getBoundingClientRect || ! document.body.animate || reduced() ) { bump( to ); resolve(); return; }
+			var r = img.getBoundingClientRect();
+			if ( ! r.width || ! r.height ) { bump( to ); resolve(); return; }
+			var c = to.getBoundingClientRect(), w = Math.min( opts.max || 220, r.width * ( opts.part || 1 ) ), h = w * ( r.height / r.width );
+			var sx = r.left + r.width * ( typeof opts.x === 'number' ? opts.x : 0.5 ) - w / 2, sy = r.top + r.height / 2 - h / 2;
+			var f = document.createElement( 'img' );
+			f.src = img.currentSrc || img.src;
+			f.alt = '';
+			f.className = 'fw-shop-fly' + ( opts.cut ? ' fw-shop-fly--cut' : '' ) + ( opts.cls ? ' ' + opts.cls : '' );
+			f.style.cssText = 'left:' + sx + 'px;top:' + sy + 'px;width:' + w + 'px;height:' + h + 'px';
+			document.body.appendChild( f );
+			f.animate( [
+				{ transform: 'translate(0,0) scale(1)', opacity: 1 },
+				{ transform: 'translate(' + ( c.left + c.width / 2 - sx - w / 2 ) + 'px,' + ( c.top + c.height / 2 - sy - h / 2 ) + 'px) scale(.07) rotate(' + ( opts.turn || 0 ) + 'deg)', opacity: 0.55 }
+			], { duration: 800, easing: 'cubic-bezier(.5,0,.75,0)' } ).onfinish = function () { f.remove(); bump( to ); resolve(); };
+		} );
+	}
+	function flyIcon( from, url ) {
+		return new Promise( function ( resolve ) {
+			var to = cartTarget();
+			if ( ! to || ! from || ! url || ! document.body.animate || reduced() ) { bump( to ); resolve(); return; }
+			var a = from.getBoundingClientRect(), c = to.getBoundingClientRect();
+			var x0 = a.left + a.width / 2 - 23, y0 = a.top - 40, x1 = c.left + c.width / 2 - 23, y1 = c.top + c.height / 2 - 18;
+			var f = document.createElement( 'img' );
+			f.src = url;
+			f.alt = '';
+			f.className = 'fw-shop-fly fw-shop-fly--icon';
+			document.body.appendChild( f );
+			f.animate( [
+				{ transform: 'translate(' + x0 + 'px,' + ( y0 + 30 ) + 'px)', opacity: 0 },
+				{ transform: 'translate(' + x0 + 'px,' + y0 + 'px)', opacity: 1, offset: 0.12 },
+				{ transform: 'translate(' + ( x0 + 40 ) + 'px,' + y0 + 'px) rotate(-14deg)', offset: 0.3 },
+				{ transform: 'translate(' + ( ( x0 + x1 ) / 2 ) + 'px,' + ( Math.min( y0, y1 ) - 60 ) + 'px) rotate(-8deg)', offset: 0.65 },
+				{ transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.5)', opacity: 0 }
+			], { duration: 1300, easing: 'cubic-bezier(.5,0,.3,1)' } ).onfinish = function () { f.remove(); bump( to ); resolve(); };
+		} );
+	}
+	function openHeader() {
+		var box = document.querySelector( '[data-fw-shop-hcart]' ), b = box && box.querySelector( '.fw-shop-hcart__btn' ), r = b && b.getBoundingClientRect();
+		if ( r && r.bottom > 0 && r.top < window.innerHeight && b.getAttribute( 'aria-expanded' ) !== 'true' ) { b.click(); }
+	}
+	function addLines( lines, opts ) {
+		opts = opts || {};
+		var list = ( Array.isArray( lines ) ? lines : [ lines ] ).map( function ( l ) {
+			return typeof l === 'object' && l ? l : { variant: parseInt( l, 10 ) || 0, qty: 1 };
+		} ).filter( function ( l ) { return l.variant && ( l.qty || 1 ) > 0; } );
+		var results = [], chain = Promise.resolve( { ok: true } );
+		list.forEach( function ( l ) {
+			chain = chain.then( function ( prev ) {
+				if ( prev && prev.ok === false ) { return prev; }
+				var body = {}, k;
+				for ( k in l ) { if ( Object.prototype.hasOwnProperty.call( l, k ) ) { body[ k ] = l[ k ]; } }
+				body.qty = body.qty || 1;
+				return api( 'cart/add', body ).then( function ( j ) { j = j || {}; results.push( j ); return j; } );
+			} );
+		} );
+		return chain.then( function ( j ) {
+			j = j || {};
+			var out = {}, k;
+			for ( k in j ) { if ( Object.prototype.hasOwnProperty.call( j, k ) ) { out[ k ] = j[ k ]; } }
+			out.ok = results.length > 0 && results.every( function ( x ) { return x && x.ok; } );
+			out.results = results;
+			if ( typeof j.count !== 'undefined' ) { setCount( j.count ); }
+			if ( out.ok ) {
+				var from = opts.from || document;
+				from.dispatchEvent( new CustomEvent( 'fw-shop-cart-added', { bubbles: true, detail: {
+					line: j.line || '', count: j.count, variant: list.length === 1 ? list[ 0 ].variant : list.map( function ( l ) { return l.variant; } ), picks: opts.picks || {}
+				} } ) );
+				var after = opts.icon && opts.from ? flyIcon( opts.from, opts.icon ) : ( opts.fly ? fly( opts.fly, opts.flyOpts ) : Promise.resolve( bump() ) );
+				if ( opts.open ) { after.then( openHeader ); }
+			}
+			return out;
+		} ).catch( function () {
+			return { ok: false, message: ( window.fwShop && window.fwShop.failedCart ) || '', results: results };
+		} );
+	}
+	window.fwShopCart = {
+		version: 1,
+		add: addLines,
+		post: function ( path, body ) { return api( path, body ); },
+		count: setCount,
+		fly: fly,
+		flyIcon: flyIcon,
+		bump: bump,
+		target: cartTarget,
+		open: openHeader
+	};
+
 	function init( scope ) {
 		var root = scope && scope.querySelectorAll ? scope : document;
 		root.querySelectorAll( '[data-fw-shop-buy]' ).forEach( initBuy );
