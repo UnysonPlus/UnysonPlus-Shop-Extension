@@ -22,6 +22,8 @@
  *   order_email                who is told about a new order; order_prefix the start of an order number
  *   terms_url                  a page the buyer must agree to; ship_to the countries delivered to ('' = all)
  *   slip_address, slip_note    the return address and the closing line printed on packing slips
+ *   shop_title                 the shop page's heading ('' = the post type's name, "Products")
+ *   add_label                  the product page's "Add to cart" button text ('' = Add to cart)
  */
 class FW_Shop_Settings {
 
@@ -69,6 +71,8 @@ class FW_Shop_Settings {
 			'ship_to'         => '',
 			'slip_address'    => '',
 			'slip_note'       => '',
+			'shop_title'      => '',
+			'add_label'       => '',
 			'shop_base'       => $taken ? 'catalog' : 'shop',
 			'product_base'    => $taken ? 'catalog-item' : 'product',
 			'category_base'   => $taken ? 'catalog-category' : 'product-category',
@@ -150,6 +154,12 @@ class FW_Shop_Settings {
 		$pick( 'button', array( 'enquiry', 'link', 'none' ) );
 		$pick( 'weight_unit', array( 'kg', 'g', 'lb', 'oz' ) );
 		$pick( 'size_unit', array( 'cm', 'm', 'in' ) );
+		if ( isset( $v['shop_title'] ) ) {
+			$out['shop_title'] = substr( sanitize_text_field( (string) $v['shop_title'] ), 0, 190 );
+		}
+		if ( isset( $v['add_label'] ) ) {
+			$out['add_label'] = substr( sanitize_text_field( (string) $v['add_label'] ), 0, 60 );
+		}
 		foreach ( array( 'button_label', 'enquiry_note' ) as $k ) {
 			if ( isset( $v[ $k ] ) ) {
 				$out[ $k ] = substr( sanitize_text_field( (string) $v[ $k ] ), 0, 190 );

@@ -22,8 +22,12 @@
  *     B 1-16 band Standard gap 8 restricted 1,16 wheelchair 3 companion 4
  *     C 1-16 band Premium offset 1 house 9-10
  *
- * The meta key "seats" holds { on, layout, bands [{ key, name, price, color }], stage, limit,
+ * The meta key "seats" holds { on, show, label, layout, bands [{ key, name, price, color }], stage, limit,
  * standing { name, count, price }, prefix, built { standing, seats, at } }.
+ *
+ * show and label (1.0.14) name the performance in short: label "Thu 8 Jan, 7.30pm" is what a Seat Map's
+ * picker shows (empty: the product's title), and the cart line reads "<show>, <label>" (show empty: the
+ * product's category when it has exactly one).
  *
  *     GET  fw-shop/v1/seats?product=ID          the map: bands, sections, rows, seats with state
  *     POST fw-shop/v1/seats/add                 product, seats [variant ids], standing (a count)
@@ -53,6 +57,8 @@ class FW_Shop_Seats {
 	public static function defaults() {
 		return array(
 			'on'       => 0,
+			'show'     => '',
+			'label'    => '',
 			'layout'   => '',
 			'bands'    => array(),
 			'stage'    => '',
@@ -105,6 +111,8 @@ class FW_Shop_Seats {
 				'color' => preg_match( '/^#[0-9a-f]{3}([0-9a-f]{3})?$/', $color ) ? $color : '',
 			);
 		}
+		$out['show']  = substr( sanitize_text_field( (string) ( $s['show'] ?? '' ) ), 0, 120 );
+		$out['label'] = substr( sanitize_text_field( (string) ( $s['label'] ?? '' ) ), 0, 80 );
 		$out['stage'] = substr( sanitize_text_field( (string) ( $s['stage'] ?? '' ) ), 0, 60 );
 		$out['limit'] = min( 100, max( 0, (int) ( $s['limit'] ?? 0 ) ) );
 		$st           = (array) ( $s['standing'] ?? array() );
@@ -129,6 +137,29 @@ class FW_Shop_Seats {
 		$meta = FW_Shop_Products::meta( (int) $product_id );
 		$s    = self::clean( $meta['seats'] ?? array() );
 		return $s['on'] ? $s : null;
+	}
+
+	/**
+	 * The performance in words.
+	 *
+	 * @return array { show: the show's name or '', label: the short label or the title, name: what a cart line says }
+	 */
+	public static function names( $product_id ) {
+		$product_id = (int) $product_id;
+		$s          = self::settings( $product_id );
+		$title      = html_entity_decode( get_the_title( $product_id ), ENT_QUOTES, 'UTF-8' );
+		if ( ! $s ) {
+			return array( 'show' => '', 'label' => $title, 'name' => $title );
+		}
+		$show = $s['show'];
+		if ( '' === $show ) {
+			$terms = get_the_terms( $product_id, FW_Shop_Products::CATEGORY );
+			$show  = is_array( $terms ) && 1 === count( $terms ) ? html_entity_decode( $terms[0]->name, ENT_QUOTES, 'UTF-8' ) : '';
+		}
+		$label = '' !== $s['label'] ? $s['label'] : $title;
+		// A title that already starts with the show's name is not given it twice.
+		$name = '' !== $show && 0 !== stripos( $label, $show ) ? $show . ', ' . $label : $label;
+		return array( 'show' => $show, 'label' => $label, 'name' => $name );
 	}
 
 	public static function is_seated( $product_id ) {
@@ -425,6 +456,7 @@ class FW_Shop_Seats {
 		$to            = self::clean( FW_Shop_Products::meta( (int) $to_id )['seats'] ?? array() );
 		$from['built'] = $to['built']; // what the target already made, so its standing count moves right
 		$from['prefix'] = '' !== $to['prefix'] ? $to['prefix'] : $from['prefix'];
+		$from['label']  = $to['label']; // the date is the target's own
 		FW_Shop_Products::save( (int) $to_id, array( 'seats' => $from ) );
 		return self::generate( (int) $to_id, $confirm );
 	}
@@ -435,7 +467,7 @@ class FW_Shop_Seats {
 	 * Every seat's state, read fresh. Taken = sold or held by someone paying now (available 0).
 	 * Never says who bought it.
 	 *
-	 * @return array|null { product, title, url, stage, limit, currency, bands [{ key, name, price,
+	 * @return array|null { product, title, label, show, url, stage, limit, currency, bands [{ key, name, price,
 	 *                    price_html, color }], sections [{ name, rows [{ name, offset, seats [{ id,
 	 *                    label, n, x, band, kind, restricted, state: free|taken|house }] }] }],
 	 *                    standing { id, name, left, price, price_html } | null, free, total }
@@ -453,6 +485,7 @@ class FW_Shop_Seats {
 		}
 		FW_Shop_Stock::prime_held( wp_list_pluck( $vars, 'id' ) );
 		$meta  = FW_Shop_Products::meta( $product_id );
+		$names = self::names( $product_id );
 		$sale  = FW_Shop_Products::sale_runs( $meta );
 		$p     = FW_Shop_Products::get( $product_id );
 		$show  = ! class_exists( 'FW_Shop_Catalog_Mode' ) || FW_Shop_Catalog_Mode::shows_price( $p );
@@ -506,6 +539,8 @@ class FW_Shop_Seats {
 		return array(
 			'product'  => $product_id,
 			'title'    => html_entity_decode( get_the_title( $product_id ), ENT_QUOTES, 'UTF-8' ),
+			'label'    => $names['label'],
+			'show'     => $names['show'],
 			'url'      => get_permalink( $product_id ),
 			'stage'    => '' !== $s['stage'] ? $s['stage'] : __( 'Stage', 'fw' ),
 			'limit'    => (int) $s['limit'],

@@ -533,6 +533,11 @@ class FW_Shop_Admin {
 								<p class="description"><?php esc_html_e( 'For example S- gives S-1001, S-1002…', 'fw' ); ?></p></td>
 						</tr>
 						<tr>
+							<th scope="row"><label for="fw-shop-add_label"><?php esc_html_e( 'Add to cart button', 'fw' ); ?></label></th>
+							<td><?php echo $text( 'add_label', 'regular-text', 'text', 'maxlength="60" placeholder="' . esc_attr__( 'Add to cart', 'fw' ) . '"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+								<p class="description"><?php esc_html_e( 'The words on a product page\'s button, for example "Add to my pile". The Products element and the header cart have their own.', 'fw' ); ?></p></td>
+						</tr>
+						<tr>
 							<th scope="row"><label for="fw-shop-hold_minutes"><?php esc_html_e( 'Keep items for a buyer who is paying', 'fw' ); ?></label></th>
 							<td><?php echo $text( 'hold_minutes', 'small-text', 'number', 'min="5" max="1440"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <?php esc_html_e( 'minutes', 'fw' ); ?>
 								<p class="description"><?php esc_html_e( 'While someone is on the payment page nobody else can buy their items. After this long they are offered again.', 'fw' ); ?></p></td>
@@ -639,6 +644,11 @@ class FW_Shop_Admin {
 				<div class="fw-shop-panel">
 					<h2><?php esc_html_e( 'The shop page', 'fw' ); ?></h2>
 					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><label for="fw-shop-shop_title"><?php esc_html_e( 'Heading', 'fw' ); ?></label></th>
+							<td><?php echo $text( 'shop_title', 'regular-text', 'text', 'maxlength="190" placeholder="' . esc_attr__( 'Products', 'fw' ) . '"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+								<p class="description"><?php esc_html_e( 'The title at the top of the shop page, for example "All the books". A category page shows the category\'s name.', 'fw' ); ?></p></td>
+						</tr>
 						<tr>
 							<th scope="row"><label for="fw-shop-columns"><?php esc_html_e( 'Products in a row', 'fw' ); ?></label></th>
 							<td><?php echo $text( 'columns', 'small-text', 'number', 'min="1" max="6"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>

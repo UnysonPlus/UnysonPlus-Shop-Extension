@@ -14,6 +14,14 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.15 - The shop's own words. Two settings: shop_title (the shop page's heading, and its
+ *         browser title through the post_type_archive_title filter; a category page now heads
+ *         itself with the category's plain name) and add_label (the product page's "Add to cart"
+ *         text). A seated product takes a Performance label ("Thu 8 Jan, 7.30pm") and a Show
+ *         name (empty: its one category); the seats REST answer carries both as label and show
+ *         for the Seat Map's picker, and its cart, checkout and order line reads "<show>, <label>"
+ *         with the seat beneath. New FW_Shop_Seats::names().
+ *
  * 1.0.13 - Packing slips and invoices. An order's new Papers panel prints its packing slip (the
  *         address to send to, the return address, every physical item with its variant, add-ons,
  *         SKU and a tick box, no prices; refunded items are left out of the count) and lists the
@@ -139,7 +147,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.14';
+$manifest['version']    = '1.0.15';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

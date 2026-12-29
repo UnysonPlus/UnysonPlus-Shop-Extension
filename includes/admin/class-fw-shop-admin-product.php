@@ -435,6 +435,16 @@ class FW_Shop_Admin_Product {
 		<?php endif; ?>
 		<table class="form-table" role="presentation">
 			<tr>
+				<th scope="row"><label for="fw-seats-label"><?php esc_html_e( 'Performance label', 'fw' ); ?></label></th>
+				<td><input id="fw-seats-label" type="text" class="regular-text" maxlength="80" name="fw_shop_seats[label]" value="<?php echo esc_attr( $s['label'] ); ?>" placeholder="<?php esc_attr_e( 'Thu 8 Jan, 7.30pm', 'fw' ); ?>">
+					<p class="description"><?php esc_html_e( 'Short words for this performance, shown in the Seat Map\'s list of performances and in the cart. Empty: the product\'s title.', 'fw' ); ?></p></td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="fw-seats-show"><?php esc_html_e( 'Show name', 'fw' ); ?></label></th>
+				<td><input id="fw-seats-show" type="text" class="regular-text" maxlength="120" name="fw_shop_seats[show]" value="<?php echo esc_attr( $s['show'] ); ?>">
+					<p class="description"><?php esc_html_e( 'Put before the label in the cart: "The Lamplighter\'s Daughter, Thu 8 Jan, 7.30pm". Empty: the product\'s category, when it has just one.', 'fw' ); ?></p></td>
+			</tr>
+			<tr>
 				<th scope="row"><label for="fw-seats-bands"><?php esc_html_e( 'Price bands', 'fw' ); ?></label></th>
 				<td><textarea id="fw-seats-bands" name="fw_shop_seats[bands]" rows="4" class="large-text code" placeholder="Premium | 65 | #c0392b&#10;Standard | 45 | #2f74e6&#10;Restricted | 30 | #8a8f98"><?php echo esc_textarea( implode( "\n", $bands ) ); ?></textarea>
 					<p class="description"><?php echo esc_html( sprintf( __( 'One per line: name | price (%s) | colour on the map. The first band is the default for a row.', 'fw' ), FW_Shop_Settings::currency() ) ); ?></p></td>

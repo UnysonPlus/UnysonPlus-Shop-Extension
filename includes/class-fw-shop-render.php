@@ -20,6 +20,29 @@ class FW_Shop_Render {
 	public static function init() {
 		add_filter( 'template_include', array( __CLASS__, '_template' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, '_register_assets' ), 5 );
+		add_filter( 'get_the_archive_title', array( __CLASS__, '_archive_title' ), 20 );
+		add_filter( 'post_type_archive_title', array( __CLASS__, '_post_type_title' ), 20, 2 );
+	}
+
+	/**
+	 * @internal The shop page's heading (the shop_title setting), and a category page's plain name
+	 * (no "Product category:" in front).
+	 */
+	public static function _post_type_title( $name, $post_type = '' ) {
+		$own = trim( (string) FW_Shop_Settings::get( 'shop_title' ) );
+		return FW_Shop_Products::POST_TYPE === $post_type && '' !== $own ? $own : $name;
+	}
+
+	/** @internal */
+	public static function _archive_title( $title ) {
+		if ( is_post_type_archive( FW_Shop_Products::POST_TYPE ) ) {
+			$own = trim( (string) FW_Shop_Settings::get( 'shop_title' ) );
+			return '' !== $own ? esc_html( $own ) : $title;
+		}
+		if ( is_tax( FW_Shop_Products::CATEGORY ) ) {
+			return esc_html( single_term_title( '', false ) );
+		}
+		return $title;
 	}
 
 	/**

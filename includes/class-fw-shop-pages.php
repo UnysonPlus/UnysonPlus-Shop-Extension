@@ -86,12 +86,13 @@ class FW_Shop_Pages {
 		FW_Shop_Render::assets();
 		$out  = ! $variant || 'out' === $variant['status'];
 		$id   = 'fw-shop-qty-' . $product['id'];
+		$add  = '' !== trim( (string) FW_Shop_Settings::get( 'add_label' ) ) ? (string) FW_Shop_Settings::get( 'add_label' ) : __( 'Add to cart', 'fw' );
 		$html = '<form class="fw-shop-buy" method="post" data-fw-shop-buy>';
 		$html .= '<input type="hidden" name="variant" value="' . (int) ( $variant ? $variant['id'] : 0 ) . '">';
 		$html .= FW_Shop_Addons::picker( $product );
 		$html .= '<p class="fw-shop-buy__row"><label class="screen-reader-text" for="' . esc_attr( $id ) . '">' . esc_html__( 'Quantity', 'fw' ) . '</label>';
 		$html .= '<input type="number" id="' . esc_attr( $id ) . '" name="qty" value="1" min="1" step="1" inputmode="numeric" class="fw-shop-buy__qty"> ';
-		$html .= '<button type="submit" class="btn btn-primary"' . ( $out ? ' disabled' : '' ) . ' data-label="' . esc_attr__( 'Add to cart', 'fw' ) . '" data-out="' . esc_attr__( 'Out of stock', 'fw' ) . '">' . esc_html( $out ? __( 'Out of stock', 'fw' ) : __( 'Add to cart', 'fw' ) ) . '</button></p>';
+		$html .= '<button type="submit" class="btn btn-primary"' . ( $out ? ' disabled' : '' ) . ' data-label="' . esc_attr( $add ) . '" data-out="' . esc_attr__( 'Out of stock', 'fw' ) . '">' . esc_html( $out ? __( 'Out of stock', 'fw' ) : $add ) . '</button></p>';
 		$html .= '<p class="fw-shop-buy__result" role="status" aria-live="polite"></p>';
 		$html .= '</form>';
 		return $html;

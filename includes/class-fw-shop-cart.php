@@ -409,7 +409,7 @@ class FW_Shop_Cart {
 				'key'        => (string) $key,
 				'variant_id' => $v['id'],
 				'product_id' => $p['id'],
-				'name'       => $p['title'],
+				'name'       => class_exists( 'FW_Shop_Seats' ) && FW_Shop_Seats::is_seated( $p['id'] ) ? FW_Shop_Seats::names( $p['id'] )['name'] : $p['title'],
 				'variant'    => $v['label'],
 				'sku'        => $v['sku'],
 				'type'       => $p['type'],
