@@ -38,6 +38,8 @@ class FW_Shop_Starter_Site {
 		foreach ( array( 'shop_product_form', 'product_wall', 'product_arc', 'weigh_scale' ) as $sc ) {
 			$parts['shop']['posts'][ $sc ] = array( 'products' => FW_Shop_Products::POST_TYPE );
 		}
+		// The Product Builder picks its one product in 'product'.
+		$parts['shop']['posts']['shop_product_builder'] = array( 'product' => FW_Shop_Products::POST_TYPE );
 		foreach ( array( 'shop_products', 'product_wall', 'product_arc', 'weigh_scale', 'menu_book', 'book_shelf' ) as $sc ) {
 			$parts['shop']['terms'][ $sc ] = array( 'categories' => FW_Shop_Products::CATEGORY );
 		}
