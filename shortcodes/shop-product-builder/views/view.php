@@ -160,6 +160,10 @@ $fw_pb_data  = array(
 
 $fw_pb_lid    = $fw_pb_on( 'show_lid', 'yes' );
 $fw_pb_cont   = $fw_pb_img( $fw_pb_att( 'container_image', '' ), 'large' );
+// A library picture gets srcset + sizes, so a phone downloads a small copy of the bowl (it is drawn at most 340px there, 560px wide).
+$fw_pb_cv     = $fw_pb_att( 'container_image', '' );
+$fw_pb_cid    = is_array( $fw_pb_cv ) && ! empty( $fw_pb_cv['attachment_id'] ) ? (int) $fw_pb_cv['attachment_id'] : ( is_numeric( $fw_pb_cv ) ? (int) $fw_pb_cv : 0 );
+$fw_pb_cset   = $fw_pb_cid ? (string) wp_get_attachment_image_srcset( $fw_pb_cid, 'large' ) : '';
 $fw_pb_mark   = $fw_pb_img( $fw_pb_att( 'lid_image', '' ), 'medium' );
 $fw_pb_inner  = max( 50, min( 100, (float) $fw_pb_att( 'inner_size', 90 ) ) );
 $fw_pb_shift  = max( -10, min( 10, (float) $fw_pb_att( 'inner_shift', 0 ) ) );
@@ -190,7 +194,7 @@ $fw_pb_attr_html = function_exists( 'fw_attr_to_html' ) ? fw_attr_to_html( $fw_p
 		<div class="fw-shop-pb__bowl<?php echo '' === $fw_pb_cont ? ' is-drawn' : ''; ?>">
 			<div class="fw-shop-pb__shadow"></div>
 			<?php if ( '' !== $fw_pb_cont ) : ?>
-				<img class="fw-shop-pb__container" src="<?php echo esc_url( $fw_pb_cont ); ?>" alt="" width="900" height="900" decoding="async">
+				<img class="fw-shop-pb__container" src="<?php echo esc_url( $fw_pb_cont ); ?>"<?php if ( '' !== $fw_pb_cset ) : ?> srcset="<?php echo esc_attr( $fw_pb_cset ); ?>" sizes="(max-width: 759px) min(92vw, 340px), 560px"<?php endif; ?> alt="" width="900" height="900" decoding="async">
 			<?php endif; ?>
 			<div class="fw-shop-pb__in">
 				<p class="fw-shop-pb__empty"><?php echo esc_html( $fw_pb_data['text']['empty'] ); ?></p>
@@ -208,7 +212,40 @@ $fw_pb_attr_html = function_exists( 'fw_attr_to_html' ) ? fw_attr_to_html( $fw_p
 			<?php endif; ?>
 		</div>
 	</div>
+	<?php
+	/*
+	 * The panel as the script first draws it (step 1 on, its dishes, Undo and the price), so its room is
+	 * taken before the script runs and nothing below moves (layout shift). It stays invisible until the
+	 * script takes it over; without a script the link to the product page shows over it instead.
+	 */
+	$fw_pb_money = function ( $v ) use ( $fw_pb_data ) {
+		$m = $fw_pb_data['money'];
+		return ( $v < 0 ? '-' : '' ) . $m['s'] . number_format( abs( (float) $v ), (int) $m['d'], $m['p'], $m['t'] );
+	};
+	$fw_pb_g0   = $fw_pb_out[0];
+	$fw_pb_hint = esc_html( (string) $fw_pb_g0['rule'] );
+	if ( $fw_pb_fill < 0 ) {
+		foreach ( $fw_pb_out as $fw_pb_gi => $fw_pb_g ) {
+			if ( $fw_pb_gi > 0 && $fw_pb_g['min'] > 0 ) {
+				/* translators: %s: a step's name */
+				$fw_pb_hint .= ' <span class="fw-shop-pb__need">' . esc_html( sprintf( $fw_pb_data['text']['need'], strtolower( $fw_pb_g['name'] ) ) ) . '</span>';
+				break;
+			}
+		}
+	}
+	?>
 	<div class="fw-shop-pb__panel">
+		<div class="fw-shop-pb__steps" role="tablist" aria-label="<?php echo esc_attr( $fw_pb_data['text']['steps'] ); ?>" style="--n:<?php echo (int) count( $fw_pb_out ); ?>">
+			<?php foreach ( $fw_pb_out as $fw_pb_gi => $fw_pb_g ) : ?><button type="button" role="tab" class="fw-shop-pb__step<?php echo 0 === $fw_pb_gi ? ' is-on' : ''; ?>" data-step="<?php echo (int) $fw_pb_gi; ?>" aria-selected="<?php echo 0 === $fw_pb_gi ? 'true' : 'false'; ?>"><i><?php echo (int) $fw_pb_gi + 1; ?></i><?php echo esc_html( $fw_pb_g['name'] ); ?></button><?php endforeach; ?>
+		</div>
+		<p class="fw-shop-pb__hint" aria-live="polite"><?php echo $fw_pb_hint; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></p>
+		<div class="fw-shop-pb__tray" role="tabpanel">
+			<?php foreach ( $fw_pb_g0['choices'] as $fw_pb_ci => $fw_pb_c ) : ?><button type="button" class="fw-shop-pb__dish<?php echo $fw_pb_c['out'] ? ' is-out' : ''; ?>" style="--i:<?php echo (int) $fw_pb_ci; ?>"<?php echo $fw_pb_c['out'] ? ' disabled' : ''; ?>><span class="fw-shop-pb__pot"><?php if ( '' !== (string) $fw_pb_c['img'] ) : ?><img src="<?php echo esc_url( $fw_pb_c['img'] ); ?>" alt="" width="200" height="200" draggable="false" loading="lazy"><?php endif; ?></span><span class="fw-shop-pb__name"><?php echo esc_html( $fw_pb_c['label'] ); ?></span><span class="fw-shop-pb__cost"><?php echo esc_html( $fw_pb_c['out'] ? $fw_pb_data['text']['soldout'] : ( $fw_pb_c['price'] ? '+' . $fw_pb_money( $fw_pb_c['price'] ) : $fw_pb_data['text']['included'] ) ); ?></span></button><?php endforeach; ?>
+		</div>
+		<div class="fw-shop-pb__dock"><div class="fw-shop-pb__actions">
+			<button class="fw-shop-pb__undo" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><?php echo esc_html( $fw_pb_data['text']['undo'] ); ?></button>
+			<button class="fw-shop-pb__add" type="button" disabled><span><?php echo esc_html( $fw_pb_data['text']['button'] ); ?></span> <b class="fw-shop-pb__price"><?php echo esc_html( $fw_pb_money( $fw_pb_data['price'] ) ); ?></b></button>
+		</div></div>
 		<p class="fw-shop-pb__nojs">
 			<a class="btn btn-primary" href="<?php echo esc_url( $fw_pb_p['url'] ); ?>"><?php echo esc_html( (string) $fw_pb_att( 'nojs_label', __( 'Choose your add-ons', 'fw' ) ) ); ?></a>
 		</p>

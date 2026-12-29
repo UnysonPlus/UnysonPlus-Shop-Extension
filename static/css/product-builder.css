@@ -12,10 +12,13 @@
 	width: 100%;
 	min-width: 0;
 }
-.fw-shop-pb.is-live .fw-shop-pb__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: center; }
+.fw-shop-pb__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: center; }
 .fw-shop-pb__data { display: none; }
 .fw-shop-pb:not(.is-live) .fw-shop-pb__empty { display: none; }
-.fw-shop-pb__nojs { margin: 0; text-align: center; }
+/* Before the script runs the printed panel keeps its room but stays invisible, with the link over it. */
+.fw-shop-pb__panel { position: relative; }
+.fw-shop-pb:not(.is-live) .fw-shop-pb__panel > :not(.fw-shop-pb__nojs) { visibility: hidden; }
+.fw-shop-pb__nojs { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; text-align: center; }
 
 /* The container, from straight above, and the floor inside it that the food is kept in */
 .fw-shop-pb__stage { container-type: inline-size; display: grid; place-items: center; width: 100%; }
@@ -98,7 +101,7 @@
 
 /* Wide: the container beside the panel */
 @container (min-width: 760px) {
-	.fw-shop-pb.is-live .fw-shop-pb__grid { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); gap: clamp(20px, 3vw, 48px); }
+	.fw-shop-pb__grid { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); gap: clamp(20px, 3vw, 48px); }
 }
 
 /* Phone: a smaller container, a sideways row of dishes, and the actions in a bar at the bottom */
@@ -112,7 +115,6 @@
 	.fw-shop-pb__dish { flex: 0 0 92px; scroll-snap-align: start; font-size: .82rem; }
 	.fw-shop-pb__pot { max-width: 80px; }
 	.fw-shop-pb--bar.is-inview .fw-shop-pb__actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--color-bg, #fff) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 -6px 20px rgba(0, 0, 0, .1); }
-	.fw-shop-pb--bar.is-inview { padding-bottom: 84px; }
 	.fw-shop-pb-toast { bottom: 96px; }
 }
 

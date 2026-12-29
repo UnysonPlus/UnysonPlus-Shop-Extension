@@ -92,14 +92,17 @@
 		var steps = GROUPS.map( function ( g, i ) {
 			return '<button type="button" role="tab" class="fw-shop-pb__step" data-step="' + i + '" aria-selected="false"><i>' + ( i + 1 ) + '</i>' + esc( g.name ) + '</button>';
 		} ).join( '' );
-		panel.innerHTML =
+		// PHP prints the panel already (so its room is kept before this runs); only build it when missing.
+		var nojs = panel.querySelector( '.fw-shop-pb__nojs' );
+		if ( nojs ) { nojs.remove(); }
+		if ( ! panel.querySelector( '.fw-shop-pb__steps' ) ) panel.innerHTML =
 			'<div class="fw-shop-pb__steps" role="tablist" aria-label="' + esc( T.steps ) + '" style="--n:' + GROUPS.length + '">' + steps + '</div>' +
 			'<p class="fw-shop-pb__hint" aria-live="polite"></p>' +
 			'<div class="fw-shop-pb__tray" role="tabpanel"></div>' +
-			'<div class="fw-shop-pb__actions">' +
+			'<div class="fw-shop-pb__dock"><div class="fw-shop-pb__actions">' +
 			'<button class="fw-shop-pb__undo" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc( T.undo ) + '</button>' +
 			'<button class="fw-shop-pb__add" type="button" disabled><span>' + esc( T.button ) + '</span> <b class="fw-shop-pb__price">' + money( data.price ) + '</b></button>' +
-			'</div>';
+			'</div></div>';
 		root.classList.add( 'is-live' );
 		if ( lid ) { lid.hidden = false; }
 		var toast = document.createElement( 'p' );
@@ -458,7 +461,13 @@
 
 		/* On phones the Add to cart bar stays at the bottom only while the builder is on screen. */
 		if ( 'IntersectionObserver' in window ) {
-			new IntersectionObserver( function ( es ) { es.forEach( function ( en ) { root.classList.toggle( 'is-inview', en.isIntersecting ); } ); }, { threshold: 0.15 } ).observe( root );
+			// The phone bar turns fixed while the builder is in view; its holder keeps the bar's height so
+			// nothing in the page moves when it lifts out (layout shift).
+			var dock = panel.querySelector( '.fw-shop-pb__dock' ), acts = panel.querySelector( '.fw-shop-pb__actions' );
+			new IntersectionObserver( function ( es ) { es.forEach( function ( en ) {
+				if ( en.isIntersecting && dock && acts && ! root.classList.contains( 'is-inview' ) ) { dock.style.minHeight = acts.offsetHeight + 'px'; }
+				root.classList.toggle( 'is-inview', en.isIntersecting );
+			} ); }, { threshold: 0.15 } ).observe( root );
 		}
 
 		showStep( 0 );
