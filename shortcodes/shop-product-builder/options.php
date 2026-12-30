@@ -110,7 +110,77 @@ $options = array(
 		'type'    => 'tab',
 		'options' => array(
 
-			'container_image' => $fw_pb_upload( __( 'Container picture', 'fw' ), __( 'The bowl, plate or box from straight above, square, ideally see-through around it. Leave empty for a plain drawn bowl.', 'fw' ) ),
+			'arrangement' => array(
+				'label'   => __( 'Layout', 'fw' ),
+				'desc'    => __( 'Bowl: seen from straight above, with the choices landing round the rim. Bouquet: a wrapped bouquet seen from the front; each pick is a stem that slides into the wrap, and a choice can be picked several times when its group allows counts.', 'fw' ),
+				'type'    => 'select',
+				'value'   => 'bowl',
+				'choices' => array(
+					'bowl'    => __( 'Bowl, from above', 'fw' ),
+					'bouquet' => __( 'Bouquet, from the front', 'fw' ),
+				),
+			),
+			'wrap_back'  => $fw_pb_upload( __( 'Bouquet: wrap, back', 'fw' ), __( 'The whole wrap from the front, see-through around it; the stems are drawn on top of it and kept inside its outline. Leave both wrap pictures empty for a plain drawn kraft wrap.', 'fw' ) ),
+			'wrap_front' => $fw_pb_upload( __( 'Bouquet: wrap, front', 'fw' ), __( 'The same picture with only the front fold left (the rest see-through): it is drawn over the stems, so they sit inside the wrap.', 'fw' ) ),
+			'wrap_width' => array(
+				'type'       => 'slider',
+				'label'      => __( 'Bouquet: wrap width (%)', 'fw' ),
+				'desc'       => __( 'The wrap pictures\' width, as a share of the stage. They sit at the bottom, centred.', 'fw' ),
+				'value'      => 91,
+				'properties' => array( 'min' => 40, 'max' => 100, 'step' => 1 ),
+			),
+			'wrap_open' => array(
+				'type'       => 'slider',
+				'label'      => __( 'Bouquet: top of the wrap (%)', 'fw' ),
+				'desc'       => __( 'Above this line (from the top of the stage) the stems show freely; below it they are kept inside the back picture\'s outline.', 'fw' ),
+				'value'      => 45,
+				'properties' => array( 'min' => 10, 'max' => 90, 'step' => 1 ),
+			),
+			'pivot_x' => array(
+				'type'       => 'slider',
+				'label'      => __( 'Bouquet: tie point across (%)', 'fw' ),
+				'desc'       => __( 'Where the stems meet (the twine), from the left of the stage.', 'fw' ),
+				'value'      => 51,
+				'properties' => array( 'min' => 20, 'max' => 80, 'step' => 0.5 ),
+			),
+			'pivot_y' => array(
+				'type'       => 'slider',
+				'label'      => __( 'Bouquet: tie point down (%)', 'fw' ),
+				'desc'       => __( 'Where the stems meet, from the top of the stage.', 'fw' ),
+				'value'      => 84,
+				'properties' => array( 'min' => 40, 'max' => 98, 'step' => 0.5 ),
+			),
+			'stem_length' => array(
+				'type'       => 'slider',
+				'label'      => __( 'Bouquet: stem length (%)', 'fw' ),
+				'desc'       => __( 'Each stem picture\'s height, as a share of the stage.', 'fw' ),
+				'value'      => 69,
+				'properties' => array( 'min' => 30, 'max' => 95, 'step' => 1 ),
+			),
+			'spread' => array(
+				'type'       => 'slider',
+				'label'      => __( 'Bouquet: widest fan (degrees)', 'fw' ),
+				'desc'       => __( 'How far the outer stems lean when the bouquet is full. A few stems fan less.', 'fw' ),
+				'value'      => 44,
+				'properties' => array( 'min' => 15, 'max' => 70, 'step' => 1 ),
+			),
+			'behind_group' => array(
+				'label'   => __( 'Bouquet: the group that goes behind', 'fw' ),
+				'desc'    => __( 'Greenery: its stems take the back and outer places, so the flowers stay in front.', 'fw' ),
+				'type'    => 'select',
+				'value'   => 'last',
+				'choices' => array(
+					'last' => __( 'The last group', 'fw' ),
+					'none' => __( 'None', 'fw' ),
+				),
+			),
+			'start_with' => array(
+				'label' => __( 'Bouquet: start with', 'fw' ),
+				'desc'  => __( 'Stems already in the wrap when the page opens, one per line: a choice\'s name and how many, such as "Garden rose 2". Visitors can take them out. Empty = an empty wrap.', 'fw' ),
+				'type'  => 'textarea',
+				'value' => '',
+			),
+			'container_image' => $fw_pb_upload( __( 'Container picture', 'fw' ), __( 'Bowl layout: the bowl, plate or box from straight above, square, ideally see-through around it. Leave empty for a plain drawn bowl.', 'fw' ) ),
 			'inner_size' => array(
 				'type'       => 'slider',
 				'label'      => __( 'Inside (%)', 'fw' ),

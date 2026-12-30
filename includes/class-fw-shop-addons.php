@@ -176,11 +176,17 @@ class FW_Shop_Addons {
 			$choices = array();
 			foreach ( $g['choices'] as $c ) {
 				$left = $c['off'] ? 0 : self::left( $c['variant_id'] );
-				$img  = $c['image_id'] ? wp_get_attachment_image_src( $c['image_id'], 'thumbnail' ) : null;
+				// A picture that is far from square (a tall flower stem) would lose its top and bottom to the
+				// square thumbnail crop: it gets the uncropped medium size and is shown whole.
+				$meta  = $c['image_id'] ? wp_get_attachment_metadata( $c['image_id'] ) : null;
+				$ratio = ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ? $meta['width'] / $meta['height'] : 1;
+				$whole = $ratio < 0.8 || $ratio > 1.25;
+				$img   = $c['image_id'] ? wp_get_attachment_image_src( $c['image_id'], $whole ? 'medium' : 'thumbnail' ) : null;
 				$choices[] = $c + array(
 					'left'  => $left,
 					'out'   => $c['off'] || ( null !== $left && $left <= 0 ),
 					'image' => $img ? $img[0] : '',
+					'whole' => $whole ? 1 : 0,
 				);
 			}
 			$out[] = array_merge( $g, array( 'choices' => $choices ) );
@@ -253,7 +259,7 @@ class FW_Shop_Addons {
 				$id    = $name . '-' . $c['key'];
 				$price = $c['price'] > 0 ? '<span class="fw-shop-addon__price">+' . FW_Shop_Settings::money( $c['price'] ) . '</span>' : '';
 				$state = $c['out'] ? '<span class="fw-shop-addon__out">' . esc_html( $c['off'] ? __( 'Not today', 'fw' ) : __( 'Sold out', 'fw' ) ) . '</span>' : '';
-				$img   = '' !== $c['image'] ? '<img class="fw-shop-addon__img" src="' . esc_url( $c['image'] ) . '" alt="" width="150" height="150" loading="lazy">' : '';
+				$img   = '' !== $c['image'] ? '<img class="fw-shop-addon__img' . ( empty( $c['whole'] ) ? '' : ' fw-shop-addon__img--whole' ) . '" src="' . esc_url( $c['image'] ) . '" alt="" width="150" height="150" loading="lazy">' : '';
 				$cls   = 'fw-shop-addon' . ( '' !== $img ? ' has-img' : '' ) . ( $c['out'] ? ' is-out' : '' );
 				$attrs = ' data-choice="' . esc_attr( $c['key'] ) . '" data-price="' . esc_attr( (string) $c['price'] ) . '"' . ( null !== $c['left'] ? ' data-left="' . (int) $c['left'] . '"' : '' ) . ( $c['out'] ? ' disabled' : '' );
 				if ( 'count' === $type ) {

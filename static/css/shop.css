@@ -215,6 +215,8 @@
 .fw-shop-addon-group--count .fw-shop-addon-group__choices { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .fw-shop-addon--count { flex-direction: column; align-items: stretch; cursor: default; padding: 10px; }
 .fw-shop-addon--count .fw-shop-addon__img { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+/* A tall or wide picture (a flower stem) is shown whole rather than cropped to its middle. */
+.fw-shop-addon__img--whole { object-fit: contain; background: #fff; }
 .fw-shop-addon__stepper { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
 .fw-shop-addon__stepper button { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(127, 127, 127, .45); border-radius: 50%; background: transparent; color: inherit; font: inherit; font-size: 1.15em; line-height: 1; cursor: pointer; }
 .fw-shop-addon__stepper button:not(:disabled):hover { border-color: var(--fw-shop-accent); }

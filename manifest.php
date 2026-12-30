@@ -14,6 +14,14 @@ $manifest['description'] = __(
 /**
  * Changelog ----
  *
+ * 1.0.19 - The Product Builder's bouquet layout. Look > Layout > Bouquet builds a wrapped bouquet
+ *         seen from the front instead of a bowl from above: each pick is a stem (its cut-out)
+ *         that drops into the wrap, and the bouquet re-fans as it grows, flowers in front and the
+ *         "behind" group (greenery) at the back. Groups that allow a choice more than once count
+ *         stems (a badge and a minus on the dish; cart/add gets the counts). Two wrap pictures
+ *         (back and front fold) or a drawn kraft wrap, a tie point, stem length, fan width, and
+ *         "Start with" stems so the first screen is not empty.
+ *
  * 1.0.16 - One cart for every element that sells. shop.js now offers window.fwShopCart:
  *         add( lines, opts ) adds one or several variants (one after another), sets every cart
  *         count on the page, sends fw-shop-cart-added, flies a picture (opts.fly) or an icon
@@ -155,7 +163,7 @@ $manifest['description'] = __(
  *         checkout and no payment code yet.
  */
 
-$manifest['version']    = '1.0.18';
+$manifest['version']    = '1.0.19';
 $manifest['display']    = true;
 $manifest['standalone'] = true;
 

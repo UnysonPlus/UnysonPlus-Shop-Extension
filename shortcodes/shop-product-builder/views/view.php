@@ -66,10 +66,12 @@ if ( ! $fw_pb_groups ) {
 	return;
 }
 
-/* Which group fills the floor, which lands in the middle; every other group goes round the rim. */
+/* Which group fills the floor, which lands in the middle; every other group goes round the rim. A bouquet has
+   neither: every pick is a stem. */
+$fw_pb_bq    = 'bouquet' === $fw_pb_att( 'arrangement', 'bowl' );
 $fw_pb_last  = count( $fw_pb_groups ) - 1;
-$fw_pb_fill  = 'none' !== $fw_pb_att( 'fill_group', 'first' ) && 1 === (int) $fw_pb_groups[0]['max'] ? 0 : -1;
-$fw_pb_mid   = 'last' === $fw_pb_att( 'middle_group', 'none' ) && $fw_pb_last > 0 && $fw_pb_last !== $fw_pb_fill ? $fw_pb_last : -1;
+$fw_pb_fill  = ! $fw_pb_bq && 'none' !== $fw_pb_att( 'fill_group', 'first' ) && 1 === (int) $fw_pb_groups[0]['max'] ? 0 : -1;
+$fw_pb_mid   = ! $fw_pb_bq && 'last' === $fw_pb_att( 'middle_group', 'none' ) && $fw_pb_last > 0 && $fw_pb_last !== $fw_pb_fill ? $fw_pb_last : -1;
 $fw_pb_out   = array();
 $fw_pb_slots = 0;
 foreach ( $fw_pb_groups as $gi => $g ) {
@@ -101,8 +103,13 @@ foreach ( $fw_pb_groups as $gi => $g ) {
 			'heap'  => $heap_id ? $fw_pb_img( $heap_id, 'medium' ) : '',
 			'out'   => $c['out'] ? 1 : 0,
 		), $c, $fw_pb_p );
+		// A bouquet's tray shows the stem itself.
+		if ( $fw_pb_bq && '' !== (string) end( $choices )['heap'] ) {
+			$choices[ count( $choices ) - 1 ]['img'] = end( $choices )['heap'];
+		}
 	}
-	$max = (int) $g['max'] ? (int) $g['max'] : count( $choices );
+	$fw_pb_rep = $fw_pb_bq && ! empty( $g['repeat'] );
+	$max       = (int) $g['max'] ? (int) $g['max'] : ( $fw_pb_rep ? 99 : count( $choices ) );
 	if ( 'rim' === $role ) {
 		$fw_pb_slots += $max;
 	}
@@ -112,6 +119,7 @@ foreach ( $fw_pb_groups as $gi => $g ) {
 		'min'     => (int) $g['min'],
 		'max'     => $max,
 		'role'    => $role,
+		'repeat'  => $fw_pb_rep ? 1 : 0,
 		'rule'    => FW_Shop_Addons::rule( $g ),
 		'choices' => $choices,
 	);
@@ -131,6 +139,14 @@ $fw_pb_data  = array(
 		't' => isset( $GLOBALS['wp_locale'] ) ? $GLOBALS['wp_locale']->number_format['thousands_sep'] : ',',
 	),
 	'groups'  => $fw_pb_out,
+	'bouquet' => $fw_pb_bq ? array(
+		'px'     => max( 20, min( 80, (float) $fw_pb_att( 'pivot_x', 51 ) ) ),
+		'py'     => max( 40, min( 98, (float) $fw_pb_att( 'pivot_y', 84 ) ) ),
+		'len'    => max( 30, min( 95, (float) $fw_pb_att( 'stem_length', 69 ) ) ),
+		'spread' => max( 15, min( 70, (float) $fw_pb_att( 'spread', 44 ) ) ),
+		'behind' => 'none' !== $fw_pb_att( 'behind_group', 'last' ) && $fw_pb_last > 0 ? $fw_pb_last : -1,
+		'start'  => array(),
+	) : null,
 	'slots'   => max( 1, min( 12, $fw_pb_slots ) ),
 	'rim'     => $fw_pb_slots,
 	'heap'    => max( 20, min( 55, (float) $fw_pb_att( 'heap_size', 36 ) ) ),
@@ -149,7 +165,11 @@ $fw_pb_data  = array(
 		/* translators: %s: the first step's name */
 		'first'    => __( 'Start with the %s, then come back.', 'fw' ),
 		'chosen'   => __( '%1$d chosen · %2$d more if you like.', 'fw' ),
-		'most'     => __( 'That is the most for this step. Tap one to take it out.', 'fw' ),
+		'most'     => $fw_pb_bq ? __( 'That is the most for this step. Tap − to take one out.', 'fw' ) : __( 'That is the most for this step. Tap one to take it out.', 'fw' ),
+		/* translators: %s: a choice's name, e.g. Garden rose */
+		'less'     => __( 'Take one %s out', 'fw' ),
+		/* translators: 1: a choice's name, 2: how many are in it */
+		'count'    => __( '%1$s, %2$d in it', 'fw' ),
 		/* translators: %s: a step's name */
 		'need'     => __( 'Add a %s to finish.', 'fw' ),
 		'failed'   => __( 'That could not be added. Please try again.', 'fw' ),
@@ -158,7 +178,26 @@ $fw_pb_data  = array(
 	),
 );
 
-$fw_pb_lid    = $fw_pb_on( 'show_lid', 'yes' );
+/* "Garden rose 2" lines → stems already in the bouquet (matched by name, case ignored). */
+if ( $fw_pb_bq ) {
+	foreach ( preg_split( '/\r\n|\r|\n/', (string) $fw_pb_att( 'start_with', '' ) ) as $fw_pb_line ) {
+		if ( ! preg_match( '/^\s*(.+?)[\s,×*]*(\d+)?\s*$/u', $fw_pb_line, $fw_pb_m ) ) {
+			continue;
+		}
+		$fw_pb_name = strtolower( trim( $fw_pb_m[1], " \t,×*" ) );
+		$fw_pb_n    = isset( $fw_pb_m[2] ) && '' !== $fw_pb_m[2] ? max( 1, min( 30, (int) $fw_pb_m[2] ) ) : 1;
+		foreach ( $fw_pb_out as $fw_pb_g ) {
+			foreach ( $fw_pb_g['choices'] as $fw_pb_c ) {
+				if ( '' !== $fw_pb_name && strtolower( $fw_pb_c['label'] ) === $fw_pb_name && ! $fw_pb_c['out'] ) {
+					$fw_pb_data['bouquet']['start'][] = array( $fw_pb_g['key'] . ':' . $fw_pb_c['key'], $fw_pb_g['repeat'] ? $fw_pb_n : 1 );
+					break 2;
+				}
+			}
+		}
+	}
+}
+
+$fw_pb_lid    = ! $fw_pb_bq && $fw_pb_on( 'show_lid', 'yes' );
 $fw_pb_cont   = $fw_pb_img( $fw_pb_att( 'container_image', '' ), 'large' );
 // A library picture gets srcset + sizes, so a phone downloads a small copy of the bowl (it is drawn at most 340px there, 560px wide).
 $fw_pb_cv     = $fw_pb_att( 'container_image', '' );
@@ -172,11 +211,25 @@ $atts['base_class']       = 'fw-shop-pb';
 $atts['unique_id_prefix'] = 'shop-pb-';
 $fw_pb_attr               = function_exists( 'sc_build_wrapper_attr' ) ? sc_build_wrapper_attr( $atts ) : array( 'class' => 'fw-shop-pb' );
 $fw_pb_attr['id']         = ! empty( $fw_pb_attr['id'] ) ? $fw_pb_attr['id'] : 'shop-pb-' . wp_rand( 1000, 99999 );
+/* The bouquet's wrap: two pictures (back + front fold), or a plain drawn kraft wrap. */
+$fw_pb_wb = $fw_pb_bq ? $fw_pb_img( $fw_pb_att( 'wrap_back', '' ), 'large' ) : '';
+$fw_pb_wf = $fw_pb_bq ? $fw_pb_img( $fw_pb_att( 'wrap_front', '' ), 'large' ) : '';
+if ( $fw_pb_bq && '' === $fw_pb_wb ) {
+	$fw_pb_svg = function ( $inner ) {
+		return 'data:image/svg+xml,' . rawurlencode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 368" width="420" height="368">' . $inner . '</svg>' );
+	};
+	$fw_pb_wb = $fw_pb_svg( '<path d="M8 58Q210-14 412 50L262 318 248 368h-76l-14-50Z" fill="#b8865a"/><path d="M8 58Q210-14 412 50" fill="none" stroke="#a37349" stroke-width="3"/>' );
+	$fw_pb_wf = $fw_pb_svg( '<path d="M34 118Q120 96 210 104 300 96 388 112L258 320 246 368h-72l-12-48Z" fill="#d3a676"/><path d="M34 118Q120 96 210 104 300 96 388 112" fill="none" stroke="#e6c296" stroke-width="3"/><path d="M146 285h128" stroke="#7a4b2c" stroke-width="7" stroke-linecap="round"/><path d="M210 285c-26-18-40-6-30 6 8 8 30-6 30-6s22 14 30 6c10-12-4-24-30-6Z" fill="none" stroke="#7a4b2c" stroke-width="5" stroke-linejoin="round"/>' );
+}
 $fw_pb_style              = '--fw-shop-pb-in:' . $fw_pb_inner . '%;--fw-shop-pb-shift:' . $fw_pb_shift . '%;';
 foreach ( array( 'lid_color' => 'lid', 'lid_text_color' => 'lid-text', 'accent_color' => 'accent', 'step_color' => 'step' ) as $fw_pb_k => $fw_pb_var ) {
 	if ( '' !== $fw_pb_hex( $fw_pb_att( $fw_pb_k, '' ) ) ) {
 		$fw_pb_style .= '--fw-shop-pb-' . $fw_pb_var . ':' . $fw_pb_hex( $fw_pb_att( $fw_pb_k, '' ) ) . ';';
 	}
+}
+if ( $fw_pb_bq ) {
+	$fw_pb_style .= '--fw-shop-pb-wrap:' . max( 40, min( 100, (float) $fw_pb_att( 'wrap_width', 91 ) ) ) . '%;--fw-shop-pb-open:' . max( 10, min( 90, (float) $fw_pb_att( 'wrap_open', 45 ) ) ) . '%;';
+	$fw_pb_attr['class'] = trim( ( isset( $fw_pb_attr['class'] ) ? $fw_pb_attr['class'] : '' ) . ' fw-shop-pb--bouquet' );
 }
 $fw_pb_attr['style']           = trim( ( isset( $fw_pb_attr['style'] ) ? $fw_pb_attr['style'] . ';' : '' ) . $fw_pb_style, ';' );
 $fw_pb_attr['data-fw-shop-pb'] = '';
@@ -191,6 +244,16 @@ $fw_pb_attr_html = function_exists( 'fw_attr_to_html' ) ? fw_attr_to_html( $fw_p
 <div <?php echo $fw_pb_attr_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
 	<div class="fw-shop-pb__grid">
 	<div class="fw-shop-pb__stage">
+		<?php if ( $fw_pb_bq ) : ?>
+		<div class="fw-shop-pb__bowl fw-shop-pb__vase">
+			<div class="fw-shop-pb__pad">
+				<img class="fw-shop-pb__wrap fw-shop-pb__wrap--back" src="<?php echo esc_attr( $fw_pb_wb ); ?>" alt="" width="420" height="368" decoding="async">
+				<div class="fw-shop-pb__stems" style="--fw-shop-pb-mask:url('<?php echo esc_attr( $fw_pb_wb ); ?>')"></div>
+				<?php if ( '' !== $fw_pb_wf ) : ?><img class="fw-shop-pb__wrap fw-shop-pb__wrap--front" src="<?php echo esc_attr( $fw_pb_wf ); ?>" alt="" width="420" height="368" decoding="async"><?php endif; ?>
+			</div>
+			<p class="fw-shop-pb__empty"><?php echo esc_html( $fw_pb_data['text']['empty'] ); ?></p>
+		</div>
+		<?php else : ?>
 		<div class="fw-shop-pb__bowl<?php echo '' === $fw_pb_cont ? ' is-drawn' : ''; ?>">
 			<div class="fw-shop-pb__shadow"></div>
 			<?php if ( '' !== $fw_pb_cont ) : ?>
@@ -211,6 +274,7 @@ $fw_pb_attr_html = function_exists( 'fw_attr_to_html' ) ? fw_attr_to_html( $fw_p
 				</button>
 			<?php endif; ?>
 		</div>
+		<?php endif; ?>
 	</div>
 	<?php
 	/*
@@ -240,7 +304,7 @@ $fw_pb_attr_html = function_exists( 'fw_attr_to_html' ) ? fw_attr_to_html( $fw_p
 		</div>
 		<p class="fw-shop-pb__hint" aria-live="polite"><?php echo $fw_pb_hint; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></p>
 		<div class="fw-shop-pb__tray" role="tabpanel">
-			<?php foreach ( $fw_pb_g0['choices'] as $fw_pb_ci => $fw_pb_c ) : ?><button type="button" class="fw-shop-pb__dish<?php echo $fw_pb_c['out'] ? ' is-out' : ''; ?>" style="--i:<?php echo (int) $fw_pb_ci; ?>"<?php echo $fw_pb_c['out'] ? ' disabled' : ''; ?>><span class="fw-shop-pb__pot"><?php if ( '' !== (string) $fw_pb_c['img'] ) : ?><img src="<?php echo esc_url( $fw_pb_c['img'] ); ?>" alt="" width="200" height="200" draggable="false" loading="lazy"><?php endif; ?></span><span class="fw-shop-pb__name"><?php echo esc_html( $fw_pb_c['label'] ); ?></span><span class="fw-shop-pb__cost"><?php echo esc_html( $fw_pb_c['out'] ? $fw_pb_data['text']['soldout'] : ( $fw_pb_c['price'] ? '+' . $fw_pb_money( $fw_pb_c['price'] ) : $fw_pb_data['text']['included'] ) ); ?></span></button><?php endforeach; ?>
+			<?php foreach ( $fw_pb_g0['choices'] as $fw_pb_ci => $fw_pb_c ) : ?><?php echo $fw_pb_bq ? '<div class="fw-shop-pb__cell">' : ''; ?><button type="button" class="fw-shop-pb__dish<?php echo $fw_pb_c['out'] ? ' is-out' : ''; ?>" style="--i:<?php echo (int) $fw_pb_ci; ?>"<?php echo $fw_pb_c['out'] ? ' disabled' : ''; ?>><span class="fw-shop-pb__pot"><?php if ( '' !== (string) $fw_pb_c['img'] ) : ?><img src="<?php echo esc_url( $fw_pb_c['img'] ); ?>" alt="" width="200" height="200" draggable="false" loading="lazy"><?php endif; ?></span><span class="fw-shop-pb__name"><?php echo esc_html( $fw_pb_c['label'] ); ?></span><span class="fw-shop-pb__cost"><?php echo esc_html( $fw_pb_c['out'] ? $fw_pb_data['text']['soldout'] : ( $fw_pb_c['price'] ? '+' . $fw_pb_money( $fw_pb_c['price'] ) : $fw_pb_data['text']['included'] ) ); ?></span></button><?php echo $fw_pb_bq ? '</div>' : ''; ?><?php endforeach; ?>
 		</div>
 		<div class="fw-shop-pb__dock"><div class="fw-shop-pb__actions">
 			<button class="fw-shop-pb__undo" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><?php echo esc_html( $fw_pb_data['text']['undo'] ); ?></button>

@@ -62,6 +62,7 @@
 		if ( ! data || ! data.variant || ! data.groups || ! data.groups.length ) { return; }
 		root.fwShopPb = true;
 		var T = data.text, cur = data.money, SLOTS = data.slots, SIZE = data.heap * 2;   // floor = 200 units across
+		var BQ = data.bouquet || null;   // the bouquet layout: stems in a wrap, seen from the front
 		var id = 'pb' + ( ++uid );
 		function money( v ) {
 			var x = Math.abs( v ).toFixed( cur.d ).split( '.' );
@@ -83,7 +84,7 @@
 		/* ---------- the markup ---------- */
 		var bowlEl = root.querySelector( '.fw-shop-pb__bowl' ), inner = root.querySelector( '.fw-shop-pb__in' );
 		var lid = root.querySelector( '.fw-shop-pb__lid' ), panel = root.querySelector( '.fw-shop-pb__panel' );
-		inner.insertAdjacentHTML( 'afterbegin',
+		if ( ! BQ ) inner.insertAdjacentHTML( 'afterbegin',
 			'<svg class="fw-shop-pb__svg" viewBox="-100 -100 200 200" aria-hidden="true"><defs>' +
 			'<clipPath id="' + id + '-in"><circle r="100"/></clipPath>' +
 			'<filter id="' + id + '-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>' +
@@ -117,8 +118,8 @@
 		}
 
 		/* ---------- the container ---------- */
-		var svg = inner.querySelector( 'svg' ), defs = svg.querySelector( 'defs' );
-		var lFill = svg.querySelector( '.fw-shop-pb__l-fill' ), lRim = svg.querySelector( '.fw-shop-pb__l-rim' ), lMid = svg.querySelector( '.fw-shop-pb__l-mid' );
+		var svg = BQ ? null : inner.querySelector( 'svg' ), defs = svg && svg.querySelector( 'defs' );
+		var lFill = svg && svg.querySelector( '.fw-shop-pb__l-fill' ), lRim = svg && svg.querySelector( '.fw-shop-pb__l-rim' ), lMid = svg && svg.querySelector( '.fw-shop-pb__l-mid' );
 		var placed = {};
 		function slotAt( slot, k ) {
 			var r = rng( hash( k ) + slot * 17 ), am = slot * Math.PI * 2 / SLOTS - Math.PI / 2, cr = 60 + r() * 6;
@@ -202,15 +203,90 @@
 			scale: function () { return svg.getScreenCTM().a; },
 		};
 
+		/* ---------- the bouquet: stems fanned in a wrap, seen from the front ----------
+		   A 460 × 520 stage (scaled to fit): the wrap's back, the stems, the wrap's front fold. Every stem is
+		   a tall cut-out that pivots at the tie point; flowers take the front and centre places, the "behind"
+		   group (greenery) the back and outer ones, and the fan widens as stems are added. */
+		function makeVase() {
+			var W = 460, H = 520, px = BQ.px / 100 * W, py = BQ.py / 100 * H, len = BQ.len / 100 * H, foot = len * 0.153, MAXD = 24, seq = 0;
+			var pad = bowlEl.querySelector( '.fw-shop-pb__pad' ), box = bowlEl.querySelector( '.fw-shop-pb__stems' ), list = [];
+			function fit() { pad.style.transform = 'scale(' + ( bowlEl.clientWidth / W ).toFixed( 4 ) + ')'; }
+			fit();
+			if ( window.ResizeObserver ) { new ResizeObserver( fit ).observe( bowlEl ); } else { window.addEventListener( 'resize', fit ); }
+			function make( c, animate, seed ) {
+				var d = document.createElement( 'div' ), im = document.createElement( 'img' );
+				d.className = 'fw-shop-pb__st' + ( animate && ! still() ? ' is-new' : '' );
+				d.style.left = px + 'px';
+				d.style.top = py + 'px';
+				d.style.setProperty( '--fw-shop-pb-d', -( ( hash( key( c ) ) + seed * 7 ) % 50 ) / 10 + 's' );
+				im.src = c.heap || c.img;
+				im.alt = '';
+				im.draggable = false;
+				im.style.height = len + 'px';
+				im.style.bottom = -foot + 'px';
+				im.style.transformOrigin = '50% calc(100% - ' + foot.toFixed( 1 ) + 'px)';
+				d.appendChild( im );
+				box.appendChild( d );
+				return d;
+			}
+			function drawn() { return list.filter( function ( x ) { return x.el; } ); }
+			function layout() {
+				var on = drawn(), n = on.length, slots = [];
+				bowlEl.classList.toggle( 'has-fill', list.length > 0 );
+				if ( ! n ) { return; }
+				var A = Math.min( BQ.spread, 14 + n * 2.2 ), sc = n > 8 ? Math.max( 0.8, 1 - ( n - 8 ) * 0.012 ) : 1;
+				var row = function ( cnt, span, dy, z, front ) {
+					for ( var k = 0; k < cnt; k++ ) {
+						var t = cnt === 1 ? 0 : k / ( cnt - 1 ) * 2 - 1;
+						slots.push( { ang: t * span, dy: dy + Math.abs( t ) * 6, z: z + Math.round( ( 1 - Math.abs( t ) ) * 20 ), front: front } );
+					}
+				};
+				if ( n <= 6 ) { var nb = Math.ceil( n * 0.55 ); row( nb, A, 0, 1, 0 ); row( n - nb, A * 0.72, 46, 40, 1 ); }
+				else { var b3 = Math.round( n * 0.4 ), m3 = Math.round( n * 0.35 ); row( b3, A, -18, 1, 0 ); row( m3, A * 0.82, 24, 40, 1 ); row( n - b3 - m3, A * 0.58, 60, 80, 2 ); }
+				// The best places first: the front row, centre outwards.
+				slots.sort( function ( a, b ) { return ( b.front - a.front ) || Math.abs( a.ang ) - Math.abs( b.ang ); } );
+				var behind = function ( x ) { return x.c.g.i === BQ.behind; };
+				on.filter( function ( x ) { return ! behind( x ); } ).concat( on.filter( behind ).reverse() ).forEach( function ( x, pos ) {
+					var s = slots[ pos ], jit = ( ( x.seed * 37 ) % 7 - 3 ) * 0.6;
+					x.el.style.transform = 'rotate(' + ( s.ang + jit ).toFixed( 1 ) + 'deg) translateY(' + s.dy.toFixed( 1 ) + 'px) scale(' + sc.toFixed( 3 ) + ')';
+					x.el.style.zIndex = s.z;
+				} );
+			}
+			return {
+				add: function ( c, animate ) {
+					var seed = seq++;
+					list.push( { c: c, seed: seed, el: drawn().length < MAXD ? make( c, animate, seed ) : null } );
+					layout();
+				},
+				remove: function ( c, animate ) {
+					for ( var i = list.length - 1; i >= 0; i-- ) {
+						if ( list[ i ].c !== c ) { continue; }
+						var e = list.splice( i, 1 )[0].el;
+						if ( e && animate && ! still() ) { e.classList.add( 'is-out' ); setTimeout( function () { e.remove(); }, 320 ); } else if ( e ) { e.remove(); }
+						break;
+					}
+					// A stem that was past the drawn limit takes the free place.
+					list.forEach( function ( x ) { if ( ! x.el && drawn().length < MAXD ) { x.el = make( x.c, false, x.seed ); } } );
+					layout();
+				},
+				clear: function () { box.textContent = ''; list = []; layout(); },
+				fill: function () {},
+				// Where a picked stem flies to: the middle of the bouquet, on screen.
+				target: function () { var r = bowlEl.getBoundingClientRect(), k = r.width / W; return { x: r.left + px * k, y: r.top + ( py - len * 0.55 ) * k }; },
+			};
+		}
+		if ( BQ ) { bowl = makeVase(); }
+
 		/* ---------- the builder ---------- */
 		var tray = panel.querySelector( '.fw-shop-pb__tray' ), hint = panel.querySelector( '.fw-shop-pb__hint' );
 		var tabs = [].slice.call( panel.querySelectorAll( '.fw-shop-pb__step' ) );
 		var undoBtn = panel.querySelector( '.fw-shop-pb__undo' ), addBtn = panel.querySelector( '.fw-shop-pb__add' ), priceEl = panel.querySelector( '.fw-shop-pb__price' );
 		var state;
-		function fresh() { state = { step: 0, fill: null, slots: [], mid: [], history: [], busy: false }; for ( var i = 0; i < Math.max( SLOTS, data.rim || 0 ); i++ ) { state.slots.push( null ); } }
+		function fresh() { state = { step: 0, fill: null, slots: [], mid: [], units: [], history: [], busy: false }; for ( var i = 0; i < Math.max( SLOTS, data.rim || 0 ); i++ ) { state.slots.push( null ); } }
 		fresh();
 
 		function chosen( g ) {
+			if ( BQ ) { return state.units.filter( function ( c ) { return c.g === g; } ); }
 			if ( g.role === 'fill' ) { return state.fill ? [ state.fill ] : []; }
 			if ( g.role === 'middle' ) { return state.mid.slice(); }
 			return state.slots.filter( function ( c ) { return c && c.g === g; } );
@@ -240,10 +316,22 @@
 				b.setAttribute( 'data-key', key( c ) );
 				b.style.setProperty( '--i', ci );
 				if ( c.out ) { b.disabled = true; }
-				b.innerHTML = '<span class="fw-shop-pb__pot">' + ( c.img ? '<img src="' + esc( c.img ) + '" alt="" width="200" height="200" draggable="false" loading="lazy">' : '' ) + '</span>' +
+				b.innerHTML = '<span class="fw-shop-pb__pot">' + ( c.img ? '<img src="' + esc( c.img ) + '" alt="" width="200" height="200" draggable="false" loading="lazy">' : '' ) + ( BQ ? '<b class="fw-shop-pb__n" aria-hidden="true"></b>' : '' ) + '</span>' +
 					'<span class="fw-shop-pb__name">' + esc( c.label ) + '</span>' +
 					'<span class="fw-shop-pb__cost">' + ( c.out ? esc( T.soldout ) : ( c.price ? '+' + money( c.price ) : esc( T.included ) ) ) + '</span>';
-				tray.appendChild( b );
+				if ( BQ ) {
+					// A bouquet's dish sits in a cell with a − button that takes one stem out.
+					var cell = document.createElement( 'div' ), less = document.createElement( 'button' );
+					cell.className = 'fw-shop-pb__cell';
+					less.type = 'button';
+					less.className = 'fw-shop-pb__less';
+					less.setAttribute( 'data-key', key( c ) );
+					less.setAttribute( 'aria-label', fmt( T.less, c.label ) );
+					less.textContent = '\u2212';
+					cell.appendChild( b );
+					cell.appendChild( less );
+					tray.appendChild( cell );
+				} else { tray.appendChild( b ); }
 			} );
 			refresh();
 			if ( focus ) { var f = tray.querySelector( '.fw-shop-pb__dish:not(:disabled)' ); if ( f ) { f.focus( { preventScroll: true } ); } }
@@ -254,10 +342,17 @@
 			var g = GROUPS[ state.step ], have = chosen( g ), one = g.max === 1;
 			[].forEach.call( tray.querySelectorAll( '.fw-shop-pb__dish' ), function ( d ) {
 				var c = ITEM[ d.getAttribute( 'data-key' ) ], isIn = have.indexOf( c ) > -1;
+				var n = have.filter( function ( x ) { return x === c; } ).length;
 				d.classList.toggle( 'is-in', isIn );
-				d.classList.toggle( 'is-full', ! one && ! isIn && have.length >= g.max );
+				d.classList.toggle( 'is-full', ! one && have.length >= g.max && ( ! isIn || ( BQ && g.repeat ) ) );
 				d.setAttribute( 'aria-pressed', isIn ? 'true' : 'false' );
-				d.setAttribute( 'aria-label', isIn ? fmt( T.inside, c.label ) : c.label + ( c.price ? ', +' + money( c.price ) : '' ) );
+				var label = c.label + ( c.price ? ', +' + money( c.price ) : '' );
+				d.setAttribute( 'aria-label', BQ && g.repeat && n ? fmt( T.count, label, n ) : ( isIn ? fmt( T.inside, c.label ) : label ) );
+				if ( BQ ) {
+					var nEl = d.querySelector( '.fw-shop-pb__n' );
+					if ( nEl ) { nEl.textContent = n > 1 || g.repeat ? n : '\u2713'; }
+					d.parentNode.classList.toggle( 'is-in', isIn );
+				}
 			} );
 			var left = g.max - have.length, h;
 			if ( needsFill( g ) ) { h = esc( fmt( T.first, FILL.name.toLowerCase() ) ); }
@@ -300,6 +395,17 @@
 			if ( c.out || state.busy ) { return; }
 			if ( needsFill( g ) ) { showStep( FILL.i, true ); hint.innerHTML = esc( fmt( T.first, FILL.name.toLowerCase() ) ); return; }
 			openLid();
+			if ( BQ ) {
+				// A group with counts adds another stem; otherwise a second tap takes it out again.
+				if ( have.indexOf( c ) > -1 && ! g.repeat && g.max !== 1 ) { return take( c, true ); }
+				if ( g.max === 1 && have.length ) { if ( have[0] === c ) { return; } take( have[0], true ); }
+				else if ( have.length >= g.max ) { hint.innerHTML = esc( T.most ); return; }
+				state.history.push( { kind: 'add', c: c } );
+				state.units.push( c );
+				fly( from, bowl.target(), 70, function () { bowl.add( c, true ); } );
+				refresh(); changed();
+				return;
+			}
 			if ( have.indexOf( c ) > -1 && g.max !== 1 ) { return take( c, true ); }
 			if ( g.role === 'fill' ) {
 				if ( state.fill === c ) { return; }
@@ -331,7 +437,11 @@
 			changed();
 		}
 		function take( c, record ) {
-			if ( c.g.role === 'middle' ) {
+			if ( BQ ) {
+				var u = state.units.lastIndexOf( c );
+				if ( u < 0 ) { return; }
+				state.units.splice( u, 1 );
+			} else if ( c.g.role === 'middle' ) {
 				var at = state.mid.indexOf( c );
 				state.mid.splice( at, 1 );
 				// The dollops after it move up one place: redraw them where they now belong.
@@ -342,7 +452,8 @@
 			refresh(); changed();
 		}
 		function put( c ) {
-			if ( c.g.role === 'middle' ) { state.mid.push( c ); bowl.middle( c, state.mid.length - 1, true ); }
+			if ( BQ ) { state.units.push( c ); bowl.add( c, true ); }
+			else if ( c.g.role === 'middle' ) { state.mid.push( c ); bowl.middle( c, state.mid.length - 1, true ); }
 			else { var slot = state.slots.indexOf( null ); state.slots[ slot ] = c; bowl.rim( c, slot, true ); }
 		}
 		undoBtn.addEventListener( 'click', function () {
@@ -401,6 +512,11 @@
 		}
 		tray.addEventListener( 'pointerup', endDrag );
 		tray.addEventListener( 'pointercancel', endDrag );
+		// The − on a bouquet's dish takes one stem of it out.
+		tray.addEventListener( 'click', function ( e ) {
+			var l = e.target.closest( '.fw-shop-pb__less' );
+			if ( l && ! state.busy ) { take( ITEM[ l.getAttribute( 'data-key' ) ], true ); }
+		} );
 		// Keyboard: a dish is a button, so Enter and Space give a click with no pointer.
 		tray.addEventListener( 'click', function ( e ) {
 			var d = e.target.closest( '.fw-shop-pb__dish' );
@@ -412,7 +528,7 @@
 			var out = {};
 			GROUPS.forEach( function ( g ) {
 				var have = chosen( g );
-				if ( have.length ) { out[ g.key ] = {}; have.forEach( function ( c ) { out[ g.key ][ c.key ] = 1; } ); }
+				if ( have.length ) { out[ g.key ] = {}; have.forEach( function ( c ) { out[ g.key ][ c.key ] = ( out[ g.key ][ c.key ] || 0 ) + 1; } ); }
 			} );
 			return out;
 		}
@@ -443,7 +559,7 @@
 						setCount( res.count );
 						say( fmt( T.added, cost ) );
 						fire( root, 'fw-shop-cart-added', { line: res.line, count: res.count, variant: data.variant, picks: p } );
-						bowl.clear(); fresh(); showStep( 0 );
+						bowl.clear(); fresh(); begin(); showStep( 0 );
 						var c = cartBtn();
 						if ( data.after === 'open' && seen( c ) && c.getAttribute( 'aria-expanded' ) !== 'true' ) { c.click(); }
 					};
@@ -470,6 +586,15 @@
 			} ); }, { threshold: 0.15 } ).observe( root );
 		}
 
+		/* A bouquet can open with stems already in it ("start with"); they are not in the Undo history. */
+		function begin() {
+			if ( ! BQ || ! BQ.start ) { return; }
+			BQ.start.forEach( function ( s ) {
+				var c = ITEM[ s[0] ];
+				for ( var i = 0; c && i < s[1] && chosen( c.g ).length < c.g.max; i++ ) { state.units.push( c ); bowl.add( c, false ); }
+			} );
+		}
+		begin();
 		showStep( 0 );
 	}
 
